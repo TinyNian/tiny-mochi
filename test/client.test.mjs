@@ -149,6 +149,11 @@ function makeMockWindow({ isHost = true, dark = false, platform = 'MacIntel' } =
       dispatch(ev) {
         for (const fn of listeners.get(ev) || []) fn({ target: this })
       },
+      dispatchEvent(evObj) {
+        const type = evObj && evObj.type ? evObj.type : String(evObj)
+        for (const fn of listeners.get(type) || []) fn(evObj)
+        return true
+      },
       getBoundingClientRect: () => ({ left: 0, top: 0, right: 260, bottom: 800, width: 260, height: 800 })
     }
     return node
@@ -168,6 +173,13 @@ function makeMockWindow({ isHost = true, dark = false, platform = 'MacIntel' } =
     newBtn.setAttribute('data-testid', 'new-conversation-button')
     sb.appendChild(newBtn)
 
+    const bgRunRow = createNode('div')
+    bgRunRow.setAttribute('data-testid', 'conversation-row-sidebar')
+    const spinner = createNode('span')
+    spinner.setAttribute('data-testid', 'status-loading-spinner')
+    bgRunRow.appendChild(spinner)
+    sb.appendChild(bgRunRow)
+
     const home = createNode('section')
     home.className = 'agy-home'
     const greeting = createNode('div')
@@ -175,7 +187,46 @@ function makeMockWindow({ isHost = true, dark = false, platform = 'MacIntel' } =
     const h1 = createNode('h1')
     h1.textContent = 'What is next?'
     greeting.appendChild(h1)
+
+    /* 模拟 antigravity-pulse 开放 ShadowRoot */
+    const pulseHost = createNode('div')
+    pulseHost.setAttribute('id', 'ag-pulse-status-bar')
+    pulseHost.setAttribute('data-ag-pulse-bar', 'true')
+    const pulseRoot = createNode('shadow-root')
+    pulseRoot.getElementById = id => queryAll(pulseRoot, `#${id}`)[0] || null
+    pulseHost.shadowRoot = pulseRoot
+    const pulseBar = createNode('div')
+    pulseBar.className = 'bar'
+    const mkChip = (cardId, initFn) => {
+      const chip = createNode('button')
+      chip.className = 'chip'
+      chip.setAttribute('data-card', cardId)
+      chip.setAttribute('aria-expanded', 'false')
+      initFn(chip)
+      chip.addEventListener('click', () => {
+        for (const c of pulseBar.children) c.setAttribute('aria-expanded', String(c === chip))
+      })
+      pulseBar.appendChild(chip)
+    }
+    mkChip('speed', c => {
+      c.setAttribute('data-running', 'true')
+      const t = createNode('strong'); t.setAttribute('id', 'tps'); t.textContent = '82.6'; c.appendChild(t)
+    })
+    mkChip('cache', c => {
+      const t = createNode('span'); t.setAttribute('id', 'cache-total-num'); t.textContent = '156K'; c.appendChild(t)
+    })
+    mkChip('quota', c => {
+      const q = createNode('span'); q.setAttribute('id', 'quota-text')
+      const s = createNode('strong'); s.textContent = '5h 22%'; q.appendChild(s); c.appendChild(q)
+    })
+    mkChip('context', c => {
+      c.setAttribute('data-alert', 'danger')
+      const t = createNode('strong'); t.setAttribute('id', 'context-percent'); t.textContent = '92%'; c.appendChild(t)
+    })
+    pulseRoot.appendChild(pulseBar)
+
     home.appendChild(greeting)
+    home.appendChild(pulseHost)
 
     const panel = createNode('div')
     panel.className = 'p-6'
@@ -194,19 +245,41 @@ function makeMockWindow({ isHost = true, dark = false, platform = 'MacIntel' } =
     body.appendChild(plain)
   }
 
+  const docListeners = new Map()
   const doc = {
     documentElement: html,
     head,
     body,
+    createNode,
     createElement: createNode,
     createElementNS: (_, t) => createNode(t),
     createTextNode: txt => ({ tagName: '#TEXT', textContent: String(txt), children: [], attrs: {}, classList: { contains: () => false } }),
     getElementById(id) { return queryAll(body, `#${id}`)[0] || queryAll(head, `#${id}`)[0] || null },
     querySelector(sel) { return queryAll(head, sel)[0] || queryAll(body, sel)[0] || null },
     querySelectorAll(sel) { return [...queryAll(head, sel), ...queryAll(body, sel)] },
-    addEventListener() {},
-    removeEventListener() {}
+    addEventListener(ev, fn) {
+      if (!docListeners.has(ev)) docListeners.set(ev, [])
+      docListeners.get(ev).push(fn)
+    },
+    removeEventListener(ev, fn) {
+      if (!docListeners.has(ev)) return
+      docListeners.set(ev, docListeners.get(ev).filter(x => x !== fn))
+    },
+    dispatchEvent(evObj) {
+      const type = evObj && evObj.type ? evObj.type : ''
+      for (const fn of docListeners.get(type) || []) fn(evObj)
+      return true
+    }
   }
+
+  doc.addEventListener('keydown', e => {
+    if (e && e.key === 'Escape') {
+      const pHost = doc.getElementById('ag-pulse-status-bar')
+      if (pHost && pHost.shadowRoot) {
+        for (const c of pHost.shadowRoot.querySelectorAll('[data-card]')) c.setAttribute('aria-expanded', 'false')
+      }
+    }
+  })
 
   const storage = new Map()
   const sentPayloads = []
@@ -214,6 +287,8 @@ function makeMockWindow({ isHost = true, dark = false, platform = 'MacIntel' } =
     document: doc,
     innerHeight: 900,
     innerWidth: 1440,
+    KeyboardEvent: class { constructor(type, init = {}) { this.type = type; this.key = init.key || ''; this.bubbles = Boolean(init.bubbles) } },
+    PointerEvent: class { constructor(type, init = {}) { this.type = type; this.bubbles = Boolean(init.bubbles) } },
     navigator: { platform, userAgent: 'Mozilla/5.0 (Macintosh) Electron/35.0.0 Antigravity/2.36.0' },
     localStorage: {
       getItem: k => (storage.has(k) ? storage.get(k) : null),
@@ -233,13 +308,13 @@ function makeMockWindow({ isHost = true, dark = false, platform = 'MacIntel' } =
   return { win, doc, head, body, html, sentPayloads }
 }
 
-test('源码纪律：0 innerHTML 与 CSS 括号严格配平', () => {
+test('源码纪律：0 innerHTML、双配色 CSS 与 Pulse Shadow CSS 花括号严格配平', () => {
   const codeOnly = clientSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
   assert.equal(/\b(innerHTML|outerHTML|insertAdjacentHTML)\b/.test(codeOnly), false, '运行期代码严禁使用 innerHTML')
 
-  for (const variant of ['peach', 'cloud', 'matcha', 'candy']) {
+  for (const variant of ['peach', 'cloud']) {
     for (const frost of ['soft', 'medium', 'deep']) {
-      const css = clientMod.buildCssText({ enabled: true, variant, frost, accent: '#ff8a7a' })
+      const css = clientMod.buildCssText({ enabled: true, variant, frost, accent: variant === 'cloud' ? '#318eff' : '#ff7e6b' })
       let braces = 0
       for (const ch of css) {
         if (ch === '{') braces++
@@ -249,16 +324,18 @@ test('源码纪律：0 innerHTML 与 CSS 括号严格配平', () => {
         }
       }
       assert.equal(braces, 0, `CSS 花括号必须配平 (${variant}/${frost})`)
+      assert.equal(/\s\[data-sash-handle\]\{[^}]*(?:width:0|max-width:0|flex:0 0 0)/.test(css), false, '严禁压零 [data-sash-handle] 宽度')
+      assert.ok(css.includes('[data-testid="pane-titlebar-toolbar"]:not(.demo-topbar){border:0!important'), '绝不可给 pane-titlebar-toolbar 画通栏底边')
     }
 
     for (const isDark of [false, true]) {
-      const pCss = clientMod.buildPulseShadowCss({ enabled: true, variant, accent: '#ff8a7a' }, isDark)
+      const pCss = clientMod.buildPulseShadowCss({ enabled: true, variant, accent: '#ff7e6b' }, isDark)
       let pBraces = 0
       for (const ch of pCss) {
         if (ch === '{') pBraces++
         else if (ch === '}') {
           pBraces--
-          assert.ok(pBraces >= 0, `Pulse Shadow CSS 花括号提前闭合 (${variant}/${isDark})`)
+          assert.ok(pBraces >= 0)
         }
       }
       assert.equal(pBraces, 0)
@@ -266,45 +343,103 @@ test('源码纪律：0 innerHTML 与 CSS 括号严格配平', () => {
   }
 })
 
-test('Antigravity 工作台挂载、设置交互、无损卸载还原与互斥 __agyHarnessOs.stop() 清场', () => {
+test('双配色切换（白桃奶冻 ↔ 晴空云朵）、Pulse 停靠预警与互斥 __agyHarnessOs.stop() 清场', () => {
   const { win, doc, head, body, html, sentPayloads } = makeMockWindow({ isHost: true, dark: false })
   let peerStopped = 0
-  win.__agyHarnessOs = {
-    stop: () => { peerStopped++ }
-  }
+  win.__agyHarnessOs = { stop: () => { peerStopped++ } }
 
-  /* 通过 vm 执行完整 client.js 自举 IIFE，验证自动清场 window.__agyHarnessOs 并挂载 window.__tinyMochi */
   const ctx = vm.createContext(win)
   vm.runInContext(clientSrc, ctx)
 
   assert.equal(peerStopped, 1, '启动 tiny-mochi 时必须先调用 window.__agyHarnessOs.stop() 清场')
-  assert.equal(win.__agyHarnessOs, undefined, '清场后应删除 window.__agyHarnessOs 引用')
-  assert.ok(win.__tinyMochi, '应挂载 window.__tinyMochi 实例')
+  assert.equal(win.__agyHarnessOs, undefined)
+  assert.ok(win.__tinyMochi)
 
-  assert.equal(body.hasAttribute('data-mochi'), true)
   assert.equal(body.getAttribute('data-mochi-variant'), 'peach')
-  assert.equal(body.getAttribute('data-mochi-theme'), 'light')
+  assert.equal(win.__tinyMochi.getSettings().accent, '#ff7e6b')
   assert.equal(html.getAttribute('data-mochi-platform'), 'darwin')
-
-  const chrome = doc.getElementById('mochi-chrome')
-  assert.ok(chrome && body.firstChild === chrome, '#mochi-chrome 必须置于 body.firstChild')
-  assert.ok(doc.querySelector('.mochi-brand-flow'))
-  assert.ok(doc.querySelector('.mochi-sys'))
+  assert.ok(doc.getElementById('mochi-chrome') && body.firstChild === doc.getElementById('mochi-chrome'))
   assert.ok(doc.querySelector('.mochi-companion'))
-  assert.ok(doc.getElementById('mochi-agy-settings-sec'))
 
-  const candyBtn = doc.querySelector('button[data-mochi-variant-opt="candy"]')
-  candyBtn.click()
-  assert.equal(win.__tinyMochi.getSettings().variant, 'candy')
-  assert.equal(body.getAttribute('data-mochi-variant'), 'candy')
-  assert.equal(sentPayloads.at(-1).variant, 'candy')
+  /* Pulse 桥接与告警分层验证 */
+  const pulseHost = doc.getElementById('ag-pulse-status-bar')
+  assert.equal(pulseHost.getAttribute('data-mochi-pulse-docked'), '1')
+  assert.ok(pulseHost.shadowRoot.getElementById('mochi-pulse-skin'))
+  const chips = doc.querySelectorAll('.mochi-pulse-chip')
+  assert.equal(chips.length, 4, '应渲染 4 枚等宽 Pulse 胶囊')
+  assert.equal(chips[0].getAttribute('data-tone'), 'live')
+  assert.equal(chips[2].getAttribute('data-tone'), 'warn', '22% 配额应触发 warn 预警')
+  assert.equal(chips[3].getAttribute('data-tone'), 'danger', '92% 上下文应触发 danger 高危预警')
 
+  /* 切换至晴空云朵配色：应同步切换强调色与伴侣标记 */
+  const cloudBtn = doc.querySelector('button[data-mochi-variant-opt="cloud"]')
+  assert.ok(cloudBtn, '设置分节应渲染晴空云朵选项')
+  assert.equal(doc.querySelectorAll('button[data-mochi-variant-opt]').length, 2, '应精简为白桃奶冻与晴空云朵两组配色')
+  cloudBtn.click()
+  assert.equal(win.__tinyMochi.getSettings().variant, 'cloud')
+  assert.equal(win.__tinyMochi.getSettings().accent, '#318eff')
+  assert.equal(body.getAttribute('data-mochi-variant'), 'cloud')
+  assert.equal(doc.querySelector('.mochi-companion').getAttribute('data-mochi-comp-var'), 'cloud')
+  assert.equal(sentPayloads.at(-1).variant, 'cloud')
+
+  /* 彻底卸载无残留 */
   win.__tinyMochi.stop()
   assert.equal(body.hasAttribute('data-mochi'), false)
-  assert.equal(html.hasAttribute('data-mochi-root'), false)
+  assert.equal(pulseHost.hasAttribute('data-mochi-pulse-docked'), false)
+  assert.equal(pulseHost.shadowRoot.getElementById('mochi-pulse-skin'), null)
   assert.equal(doc.getElementById('mochi-chrome'), null)
   assert.equal(doc.getElementById('mochi-agy-settings-sec'), null)
   assert.equal(head.children.length, 0)
+})
+
+test('对话流多介质胶囊分类与 <button class="bg-card"> 包裹的 Artifact 交付卡结构整形及无损卸载', () => {
+  const { win, doc } = makeMockWindow({ isHost: true, dark: false })
+  const cv = doc.createNode('section')
+  cv.setAttribute('data-testid', 'conversation-view')
+  const prose = doc.createNode('div')
+  prose.setAttribute('data-testid', 'planner-response-text')
+
+  const p = doc.createNode('p')
+  const pVideo = doc.createNode('a')
+  pVideo.className = 'inline-pill'
+  pVideo.setAttribute('href', 'file:///out/preview.mp4')
+  pVideo.textContent = 'preview.mp4'
+  p.appendChild(pVideo)
+  prose.appendChild(p)
+
+  const artCard = doc.createNode('div')
+  artCard.setAttribute('data-testid', 'bubble-artifact-card')
+  const btnWrap = doc.createNode('button')
+  btnWrap.className = 'w-full bg-card text-center'
+  const titlePill = doc.createNode('span')
+  titlePill.className = 'inline-pill'
+  titlePill.textContent = 'Tiny Mochi 双配色规范'
+  const sumDiv = doc.createNode('div')
+  sumDiv.textContent = '白桃奶冻与晴空云朵双配色毛玻璃层级验收单。'
+  btnWrap.appendChild(titlePill)
+  btnWrap.appendChild(sumDiv)
+  artCard.appendChild(btnWrap)
+  prose.appendChild(artCard)
+  cv.appendChild(prose)
+  doc.querySelector('.agy-shell').appendChild(cv)
+
+  const inst = clientMod.createTinyMochi(win, {})
+  inst.boot()
+
+  assert.equal(pVideo.getAttribute('data-mochi-kind'), 'media')
+  assert.equal(artCard.getAttribute('data-mochi-artifact-box'), '1')
+  assert.equal(btnWrap.getAttribute('data-mochi-artifact-sheet'), '1', 'button.bg-card 应识别为纵向画芯栈而非横排 head')
+  assert.equal(titlePill.getAttribute('data-mochi-artifact-title'), '1')
+  assert.equal(sumDiv.getAttribute('data-mochi-artifact-body'), '1')
+  assert.ok(artCard.querySelector('.mochi-art-eyebrow'))
+  assert.ok(artCard.querySelector('.mochi-art-frame'))
+
+  inst.stop()
+  assert.equal(pVideo.hasAttribute('data-mochi-kind'), false)
+  assert.equal(artCard.hasAttribute('data-mochi-artifact-box'), false)
+  assert.equal(btnWrap.hasAttribute('data-mochi-artifact-sheet'), false)
+  assert.equal(artCard.querySelector('.mochi-art-eyebrow'), null)
+  assert.equal(artCard.querySelector('.mochi-art-frame'), null)
 })
 
 test('非 Antigravity 页面绝不误注入', () => {

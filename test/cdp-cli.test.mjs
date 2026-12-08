@@ -60,17 +60,20 @@ test('DevToolsActivePort 解析、Sidecar 目录映射与配置原子落盘', ()
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mochi-cfg-'))
   try {
-    const saved = cdp.writeConfigAtomic({ enabled: true, variant: 'candy', accent: '#7c3aed', frost: 'deep', unknownKey: 123 }, { stateDir: tmpDir })
+    const saved = cdp.writeConfigAtomic({ enabled: true, variant: 'cloud', accent: '#318eff', frost: 'deep', unknownKey: 123 }, { stateDir: tmpDir })
     assert.deepEqual(saved, {
       enabled: true,
-      variant: 'candy',
-      accent: '#7c3aed',
+      variant: 'cloud',
+      accent: '#318eff',
       frost: 'deep',
       seasonal: 'color',
       companion: true,
       reduceMotion: false
     })
     assert.deepEqual(cdp.readConfig({ stateDir: tmpDir }), saved)
+
+    const fallbackInvalid = cdp.writeConfigAtomic({ variant: 'unknown-flavor' }, { stateDir: tmpDir })
+    assert.equal(fallbackInvalid.variant, 'peach', '非双配色名称应安全回落为默认 peach')
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }

@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Mochi · 真实源码预览（白桃奶冻 & 晴空云朵）</title>
+<style>
+  /* 最小宿主布局骨架：1:1 模拟 Antigravity 原生 DOM，视觉与物理弹簧全部由 ../src/client.js 实时接管 */
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; font-size: 13.5px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  .agy-shell {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: var(--demo-sb-w, 264px) minmax(0, 1fr) var(--demo-aux-w, 0px);
+    height: 100vh;
+    width: 100vw;
+    transition: grid-template-columns 280ms cubic-bezier(0.22, 1.18, 0.36, 1);
+  }
+  .agy-shell[data-sb-collapsed="1"] { --demo-sb-w: 0px; }
+  .agy-shell[data-aux-open="1"] { --demo-aux-w: 320px; }
+
+  .demo-sidebar {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .demo-sb-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 12px 10px;
+  }
+  .demo-btn-new {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    font-size: 12.5px;
+  }
+  .demo-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    text-align: left;
+    background: transparent;
+    border: 0;
+  }
+  .demo-sb-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .demo-proj-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 8px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    background: transparent;
+    border: 0;
+  }
+  .agy-sidebar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .agy-sidebar-row small { font-family: ui-monospace, monospace; font-size: 10px; opacity: .65; display: inline-flex; align-items: center; gap: 5px; }
+  .demo-state-dot { display: inline-block; width: 6px; height: 6px; border-radius: 999px; }
+
+  .agy-sheet {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+  .demo-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 46px;
+    padding: 0 18px;
+    flex-shrink: 0;
+  }
+  .demo-topbar-group { display: flex; align-items: center; gap: 6px; }
+  .demo-top-btn {
+    padding: 5px 11px;
+    font-size: 12px;
+    border-radius: 999px;
+    border: 1px solid var(--mochi-rim, rgba(125,140,150,.28));
+    background: var(--mochi-card, rgba(255,255,255,.65));
+    color: var(--mochi-ink-soft, inherit);
+    backdrop-filter: blur(14px);
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+  .demo-top-btn[data-active="1"] {
+    background: var(--mochi-accent, #ff7e6b);
+    color: var(--mochi-send-ink, #fff);
+    border-color: transparent;
+    font-weight: 600;
+  }
+
+  .agy-home {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 28px 44px;
+    overflow-y: auto;
+  }
+  .agy-home[hidden], .demo-conv[hidden] { display: none !important; }
+  .demo-composer-wrap {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .demo-conv {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .demo-conv-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 28px 18px;
+  }
+  .demo-conv-inner {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  .agy-user-bubble-frame { display: flex; justify-content: flex-end; }
+  .agy-user-bubble {
+    max-width: 82%;
+    padding: 11px 16px;
+    line-height: 1.62;
+  }
+  .demo-step-block { display: flex; flex-direction: column; gap: 6px; }
+  .demo-disclosure {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    text-align: left;
+  }
+  .demo-thought-body {
+    font-size: 12.5px;
+    line-height: 1.65;
+    padding: 6px 12px;
+    opacity: .84;
+  }
+  .mochi-prose { line-height: 1.7; }
+  .mochi-prose p { margin: 0 0 10px; }
+  .mochi-prose pre { font-size: 12px; overflow-x: auto; }
+  .mochi-prose table { width: 100%; margin: 10px 0; font-size: 12.5px; }
+  .mochi-prose th, .mochi-prose td { padding: 8px 12px; text-align: left; }
+
+  .demo-conv-bottom {
+    padding: 6px 28px 18px;
+  }
+  .demo-step-plan {
+    max-width: 680px;
+    margin: 0 auto 8px;
+    padding: 8px 14px;
+    font-size: 11.5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .surface-composer-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .demo-editor {
+    min-height: 44px;
+    outline: none;
+    line-height: 1.55;
+    font-size: 13.5px;
+  }
+  .demo-editor:empty::before {
+    content: attr(data-placeholder);
+    opacity: .48;
+  }
+  .agy-composer-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .demo-footer-left { display: flex; align-items: center; gap: 6px; }
+  .demo-footer-btn { padding: 4px 10px; }
+  .demo-send-btn { padding: 6px 15px; font-size: 12px; font-weight: 600; }
+
+  .demo-aux {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .agy-shell:not([data-aux-open="1"]) .demo-aux { display: none; }
+  .demo-aux-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 12px;
+  }
+  .demo-aux-tabs button { padding: 5px 11px; background: transparent; }
+  .demo-aux-body {
+    flex: 1;
+    padding: 14px;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 11.5px;
+    line-height: 1.72;
+    overflow-y: auto;
+  }
+  .diff-add { color: #16a34a; }
+  .diff-del { color: #dc2626; }
+
+  /* Settings Modal */
+  .demo-modal-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: var(--scrim, rgba(40, 28, 24, 0.28));
+    backdrop-filter: blur(6px);
+    display: grid;
+    place-items: center;
+  }
+  .demo-modal-scrim[hidden] { display: none !important; }
+  .settings-modal-container {
+    width: min(780px, 94vw);
+    max-height: 85vh;
+    display: grid;
+    grid-template-columns: 196px minmax(0, 1fr);
+    overflow: hidden;
+    padding: 0;
+  }
+  .demo-dlg-sidebar {
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .demo-search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    margin-bottom: 8px;
+  }
+  .demo-search-wrap input {
+    width: 100%;
+    font: inherit;
+    font-size: 12px;
+    color: inherit;
+  }
+  .demo-dlg-nav-btn {
+    padding: 7px 10px;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    font-size: 12.5px;
+  }
+  .demo-dlg-body {
+    padding: 22px 26px;
+    overflow-y: auto;
+    max-height: 85vh;
+  }
+  .demo-modal-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .demo-modal-hdr h2 { margin: 0; font-size: 17px; }
+  .demo-layout-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 10px 0 14px;
+  }
+  .demo-layout-card {
+    padding: 14px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+</style>
+</head>
+<body data-mochi-demo="1" data-mochi-demo-theme="light">
+
+<div class="agy-shell" id="shell" data-aux-open="0">
+  <!-- Left Sidebar -->
+  <aside class="demo-sidebar" data-testid="conversation-list-sidebar">
+    <div class="demo-sb-nav" data-testid="sidebar-navigation-items">
+      <button type="button" class="demo-btn-new" data-testid="new-conversation-button" id="btn-new">
+        <span>+ 新建对话</span>
+        <kbd>⌘N</kbd>
+      </button>
+      <button type="button" class="demo-nav-item" data-testid="automations-button">
+        <span>自动化 (Automations)</span>
+      </button>
+      <button type="button" class="demo-nav-item" id="btn-open-settings">
+        <span>外观与设置 (Settings)</span>
+      </button>
+    </div>
+
+    <div class="demo-sb-list">
+      <button type="button" class="demo-proj-hdr" data-testid="project-header">
+        <span>tiny-mochi</span>
+        <span>02</span>
+      </button>
+      <div class="agy-sidebar-row" data-testid="conversation-row-sidebar" data-view="home" data-selected="true">
+        <span>空会话待命页 (Hero)</span>
+        <small>IDLE</small>
+      </div>
+      <div class="agy-sidebar-row" data-testid="conversation-row-sidebar" data-view="conv">
+        <span>双配色毛玻璃与交付卡</span>
+        <small><span class="demo-state-dot" data-agent-state-dot="1"></span>3m</small>
+      </div>
+
+      <button type="button" class="demo-proj-hdr" data-testid="project-header">
+        <span>FocusZone</span>
+        <span>01</span>
+      </button>
+      <div class="agy-sidebar-row" data-testid="conversation-row-sidebar" data-view="conv">
+        <span>物理弹簧回弹手感验收</span>
+        <small>1h</small>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Center Sheet -->
+  <main class="agy-sheet">
+    <header class="demo-topbar" data-testid="pane-titlebar-toolbar">
+      <div class="demo-topbar-group">
+        <button type="button" class="demo-top-btn" id="btn-toggle-sb">侧栏</button>
+        <button type="button" class="demo-top-btn" id="btn-view-home" data-active="1">空会话主页</button>
+        <button type="button" class="demo-top-btn" id="btn-view-conv" data-active="0">对话流 &amp; 交付卡</button>
+      </div>
+      <div class="demo-topbar-group">
+        <button type="button" class="demo-top-btn" id="btn-peach" data-active="1">白桃奶冻</button>
+        <button type="button" class="demo-top-btn" id="btn-cloud" data-active="0">晴空云朵</button>
+        <button type="button" class="demo-top-btn" id="btn-theme" data-active="0">浅 / 深色</button>
+        <button type="button" class="demo-top-btn" id="btn-aux" data-active="0">右侧栏</button>
+        <button type="button" class="demo-top-btn" id="btn-settings-top" data-active="0">设置弹窗</button>
+      </div>
+    </header>
+
+    <!-- View A: Empty Home -->
+    <section class="agy-home" id="view-home">
+      <div data-testid="home-greeting">
+        <svg class="home-greeting-mark" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
+          <path d="M32 8 L54 56 H44.5 L39.2 43 H24.8 L19.5 56 H10 L32 8 Z"/>
+        </svg>
+        <h1 class="home-greeting-title">今天想一起做点什么呢？</h1>
+      </div>
+
+      <div class="demo-composer-wrap" id="antigravity.agentSidePanelInputBox" data-testid="agent-input-box">
+        <div class="surface-composer-card">
+          <div class="demo-editor" contenteditable="true" data-placeholder="输入任务、@引用上下文，感受真实 src/client.js 毛玻璃与 Q 弹手感…"></div>
+          <footer class="agy-composer-footer" data-testid="composer-footer">
+            <div class="demo-footer-left">
+              <button type="button" class="demo-footer-btn" data-testid="permissions-selector-trigger">workspace-write</button>
+              <button type="button" class="demo-footer-btn" data-testid="model-selector-trigger">Gemini 4 Carbon · HIGH</button>
+            </div>
+            <button type="button" class="demo-send-btn" data-testid="send-button" id="btn-home-send">发送 ↑</button>
+          </footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- View B: Conversation -->
+    <section class="demo-conv" id="view-conv" data-testid="conversation-view" hidden>
+      <div class="demo-conv-scroll" data-testid="autoscroll-viewport">
+        <div class="demo-conv-inner">
+          <div class="agy-user-bubble-frame" data-testid="user-input-step">
+            <div class="agy-user-bubble" data-testid="user-message-bubble">
+              白桃奶冻和晴空云朵都很喜欢，正式版 <code>src/client.js</code> 做成这两组配色，一键可切浅暗双态！
+            </div>
+          </div>
+
+          <div class="demo-step-block">
+            <button type="button" class="demo-disclosure" data-testid="thinking-collapsible-trigger" id="btn-fold-think">
+              <span>思考链路 · 宿主变量、双配色毛玻璃层级与物理弹簧核对 (1.2s)</span>
+              <span>▾</span>
+            </button>
+            <div class="demo-thought-body" id="thought-body">
+              本页直接加载真实生产代码 <code>../src/client.js</code>：左侧栏底部的 Pulse 芯片、主页小麻糬、按钮与下方 Artifact 交付卡均已接入二阶阻尼弹簧物理与无损卸载逻辑。
+            </div>
+          </div>
+
+          <div class="mochi-prose" data-testid="planner-response-text">
+            <p>已将白桃奶冻与晴空云朵两组配色铺进真实皮肤核心，以下是多介质文件胶囊实渲染：</p>
+            <p>
+              <a class="inline-pill" href="file:///out/mochi_demo.mp4">mochi_demo.mp4</a>
+              <a class="inline-pill" href="file:///out/pop_fx.wav">pop_fx.wav</a>
+              <a class="inline-pill" href="file:///out/vibrancy.png">vibrancy.png</a>
+              <a class="inline-pill" href="file:///docs/DESIGN.md">DESIGN.md</a>
+              <a class="inline-pill" href="file:///src/client.js">src/client.js</a>
+            </p>
+
+            <!-- 1:1 还原真机 <button class="bg-card"> 包裹结构 -->
+            <div data-testid="bubble-artifact-card">
+              <button type="button" class="w-full bg-card text-center">
+                <span class="inline-pill">Tiny Mochi · 白桃奶冻 &amp; 晴空云朵双配色验收单</span>
+                <div>白桃奶冻采用双层奶油软垫盒装，切换至晴空云朵时自动变为单层高通透 macOS Quick Look 玻璃窗并亮起三色小圆点。</div>
+              </button>
+            </div>
+
+            <pre><div class="border bg-muted"><div class="border-b" style="display:flex;justify-content:space-between;align-items:center"><span>bash</span><span>复制</span></div><div style="padding:10px 14px;overflow-x:auto"><code>cd "/Users/tiny/Documents/FocusZone/01 项目/tiny-mochi" &amp;&amp; npm run install:plugin</code></div></div></pre>
+
+            <div data-testid="changed-files-card" style="padding:4px">
+              <div class="border">
+                <div data-testid="changed-files-card-header" style="display:flex;justify-content:space-between;align-items:center">
+                  <span>4 个文件已修改 <span style="color:#16a34a">+540</span> <span style="color:#dc2626">-96</span></span>
+                  <button type="button" data-testid="changed-files-card-review">审查</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo-conv-bottom">
+        <div class="demo-step-plan" data-testid="step-plan">
+          <span>[3/3] 真实 src/client.js 双配色验收通过</span>
+          <span>MOCHI · READY</span>
+        </div>
+        <div class="demo-composer-wrap" style="max-width:680px" data-testid="agent-input-box">
+          <div class="surface-composer-card">
+            <div class="demo-editor" contenteditable="true" data-placeholder="继续输入指令或点击右上切换白桃奶冻 / 晴空云朵…"></div>
+            <footer class="agy-composer-footer" data-testid="composer-footer">
+              <div class="demo-footer-left">
+                <button type="button" class="demo-footer-btn" data-testid="permissions-selector-trigger">workspace-write</button>
+                <button type="button" class="demo-footer-btn" data-testid="model-selector-trigger">Gemini 4 Carbon · HIGH</button>
+              </div>
+              <button type="button" class="demo-send-btn" data-testid="send-button" id="btn-conv-send">发送 ↑</button>
+            </footer>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Right Auxiliary Pane -->
+  <aside class="demo-aux" data-testid="overview-panel-host">
+    <div class="demo-aux-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="true">变更详情</button>
+      <button type="button" role="tab" aria-selected="false">单测终端</button>
+    </div>
+    <div class="demo-aux-body">
+      <div>M src/client.js</div>
+      <div class="diff-add">+ dual palette: peach &amp; cloud</div>
+      <div class="diff-add">+ built-in spring physics</div>
+      <div class="diff-add">+ antigravity-pulse shadow dock</div>
+      <hr style="border:0;border-top:1px dashed var(--mochi-hair);margin:12px 0">
+      <div>$ npm test</div>
+      <div class="diff-add">✓ 9/9 tiny-mochi tests passed</div>
+      <div class="diff-add">✓ 0 innerHTML / lossless stop()</div>
+    </div>
+  </aside>
+</div>
+
+<!-- 模拟开放 ShadowRoot 的 antigravity-pulse 节点，验证 client.js 真实停靠与皮肤注入 -->
+<div id="ag-pulse-status-bar" data-ag-pulse-bar="true" data-scope="main"></div>
+
+<!-- Settings → Appearance Modal -->
+<div class="demo-modal-scrim" id="settings-scrim" hidden>
+  <div class="settings-modal-container" role="dialog" aria-label="Settings">
+    <aside class="demo-dlg-sidebar">
+      <div class="demo-search-wrap">
+        <input type="search" placeholder="搜索设置">
+      </div>
+      <button type="button" class="demo-dlg-nav-btn">通用</button>
+      <button type="button" class="demo-dlg-nav-btn" aria-selected="true">外观</button>
+      <button type="button" class="demo-dlg-nav-btn">模型配置</button>
+    </aside>
+    <div class="p-6 demo-dlg-body" data-mochi-settings-body="1">
+      <div class="demo-modal-hdr">
+        <h2>外观</h2>
+        <button type="button" class="demo-top-btn" id="btn-close-settings">完成</button>
+      </div>
+      <div style="font-size:12.5px;font-weight:600;margin-top:6px">界面布局</div>
+      <div class="demo-layout-grid" role="radiogroup" aria-label="界面布局">
+        <button type="button" role="radio" aria-checked="false" class="demo-layout-card">
+          <strong style="font-size:13px">知识工作</strong>
+          <span style="font-size:11.5px;opacity:.68">适用于研究、写作和日常任务的简洁界面。</span>
+        </button>
+        <button type="button" role="radio" aria-checked="true" class="demo-layout-card">
+          <strong style="font-size:13px">软件工程</strong>
+          <span style="font-size:11.5px;opacity:.68">提供编程、开发工具和智能体管理的完整界面。</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* 预先挂载模拟开放 ShadowRoot 的 antigravity-pulse 与 URL 参数初始化 */
+  (function () {
+    var params = new URLSearchParams(location.search)
+    var variant = params.get('variant') === 'cloud' ? 'cloud' : 'peach'
+    var accent = variant === 'cloud' ? '#318eff' : '#ff7e6b'
+    window.__TINY_MOCHI_CONFIG__ = { enabled: true, variant: variant, accent: accent, forceEnable: true }
+    try { localStorage.removeItem('tiny-mochi:settings.v1') } catch (e) {}
+    if (params.get('theme') === 'dark') document.body.setAttribute('data-mochi-demo-theme', 'dark')
+
+    var host = document.getElementById('ag-pulse-status-bar')
+    var sr = host.attachShadow({ mode: 'open' })
+    var baseStyle = document.createElement('style')
+    baseStyle.textContent = '.bar{display:flex;gap:6px}.card{position:fixed;padding:14px 16px;font-size:12px;z-index:40}.card[hidden]{display:none}'
+    sr.appendChild(baseStyle)
+
+    var bar = document.createElement('div')
+    bar.className = 'bar'
+    var card = document.createElement('div')
+    card.className = 'card'
+    card.hidden = true
+    var cardTitle = document.createElement('strong')
+    var cardDesc = document.createElement('div')
+    cardDesc.style.marginTop = '6px'
+    cardDesc.style.opacity = '0.78'
+    card.appendChild(cardTitle)
+    card.appendChild(cardDesc)
+
+    var specs = [
+      ['speed', 'tps', '84', '生成速率 · 84 tok/s', '当前吞吐平稳流畅，首字延迟 0.32s。', { 'data-running': 'true' }],
+      ['cache', 'cache-total-num', '156K', '缓存命中 · 156K', '前缀缓存命中率 92%，有效降低等待时间。', {}],
+      ['quota', 'quota-text', '5h 76%', '5h 配额 · 剩余 76%', '距离下次配额重置还有 3h 18m。', {}],
+      ['context', 'context-percent', '38%', '上下文窗口 · 38%', '当前会话占用 38%，记忆余量充裕。', { 'data-alert': 'warning' }]
+    ]
+    specs.forEach(function (item) {
+      var btn = document.createElement('button')
+      btn.className = 'chip'
+      btn.setAttribute('data-card', item[0])
+      btn.setAttribute('aria-expanded', 'false')
+      for (var ak in item[5]) btn.setAttribute(ak, item[5][ak])
+      var span = document.createElement('span')
+      span.id = item[1]
+      span.textContent = item[2]
+      btn.appendChild(span)
+      btn.addEventListener('click', function () {
+        var wasOpen = btn.getAttribute('aria-expanded') === 'true'
+        bar.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-expanded', 'false') })
+        if (!wasOpen) {
+          btn.setAttribute('aria-expanded', 'true')
+          cardTitle.textContent = item[3]
+          cardDesc.textContent = item[4]
+          card.hidden = false
+        } else {
+          card.hidden = true
+        }
+      })
+      bar.appendChild(btn)
+    })
+    sr.appendChild(bar)
+    sr.appendChild(card)
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        bar.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-expanded', 'false') })
+        card.hidden = true
+      }
+    })
+  })()
+</script>
+<script src="../src/client.js"></script>
+<script>
+  (function () {
+    var params = new URLSearchParams(location.search)
+    var shell = document.getElementById('shell')
+    var viewHome = document.getElementById('view-home')
+    var viewConv = document.getElementById('view-conv')
+    var btnHome = document.getElementById('btn-view-home')
+    var btnConv = document.getElementById('btn-view-conv')
+    var btnPeach = document.getElementById('btn-peach')
+    var btnCloud = document.getElementById('btn-cloud')
+    var btnTheme = document.getElementById('btn-theme')
+    var btnAux = document.getElementById('btn-aux')
+    var scrim = document.getElementById('settings-scrim')
+
+    function showView(mode) {
+      var isHome = mode === 'home'
+      viewHome.hidden = !isHome
+      viewConv.hidden = isHome
+      btnHome.setAttribute('data-active', isHome ? '1' : '0')
+      btnConv.setAttribute('data-active', isHome ? '0' : '1')
+      document.querySelectorAll('[data-testid="conversation-row-sidebar"]').forEach(function (r, idx) {
+        var sel = (isHome && idx === 0) || (!isHome && idx === 1)
+        if (sel) r.setAttribute('data-selected', 'true')
+        else r.removeAttribute('data-selected')
+      })
+    }
+
+    function syncPaletteBtns() {
+      var cur = window.__tinyMochi ? window.__tinyMochi.getSettings().variant : 'peach'
+      btnPeach.setAttribute('data-active', cur === 'peach' ? '1' : '0')
+      btnCloud.setAttribute('data-active', cur === 'cloud' ? '1' : '0')
+    }
+
+    btnPeach.onclick = function () {
+      if (window.__tinyMochi) window.__tinyMochi.updateSettings({ variant: 'peach', accent: '#ff7e6b' })
+      syncPaletteBtns()
+    }
+    btnCloud.onclick = function () {
+      if (window.__tinyMochi) window.__tinyMochi.updateSettings({ variant: 'cloud', accent: '#318eff' })
+      syncPaletteBtns()
+    }
+    btnTheme.onclick = function () {
+      var next = document.body.getAttribute('data-mochi-demo-theme') === 'dark' ? 'light' : 'dark'
+      document.body.setAttribute('data-mochi-demo-theme', next)
+      btnTheme.setAttribute('data-active', next === 'dark' ? '1' : '0')
+    }
+    document.getElementById('btn-toggle-sb').onclick = function () {
+      shell.setAttribute('data-sb-collapsed', shell.getAttribute('data-sb-collapsed') === '1' ? '0' : '1')
+    }
+    btnHome.onclick = function () { showView('home') }
+    btnConv.onclick = function () { showView('conv') }
+    document.getElementById('btn-new').onclick = function () { showView('home') }
+    document.getElementById('btn-home-send').onclick = function () { showView('conv') }
+    document.querySelectorAll('[data-testid="conversation-row-sidebar"]').forEach(function (row) {
+      row.onclick = function () { showView(row.getAttribute('data-view') || 'conv') }
+    })
+    btnAux.onclick = function () {
+      var open = shell.getAttribute('data-aux-open') === '1'
+      shell.setAttribute('data-aux-open', open ? '0' : '1')
+      btnAux.setAttribute('data-active', open ? '0' : '1')
+    }
+    function openSettings() {
+      scrim.hidden = false
+      if (window.__tinyMochi) window.__tinyMochi.mountSettingsSection()
+    }
+    document.getElementById('btn-open-settings').onclick = openSettings
+    document.getElementById('btn-settings-top').onclick = openSettings
+    document.getElementById('btn-close-settings').onclick = function () { scrim.hidden = true; syncPaletteBtns() }
+    scrim.onclick = function (e) { if (e.target === scrim) { scrim.hidden = true; syncPaletteBtns() } }
+
+    document.getElementById('btn-fold-think').onclick = function () {
+      var b = document.getElementById('thought-body')
+      b.hidden = !b.hidden
+    }
+
+    if (params.get('view') === 'conv') showView('conv')
+    if (params.get('aux') === '1') { shell.setAttribute('data-aux-open', '1'); btnAux.setAttribute('data-active', '1') }
+    if (params.get('theme') === 'dark') btnTheme.setAttribute('data-active', '1')
+    if (params.get('settings') === '1') openSettings()
+    syncPaletteBtns()
+  })()
+</script>
+</body>
+</html>

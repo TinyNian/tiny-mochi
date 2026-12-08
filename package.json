@@ -1,8 +1,8 @@
 {
   "name": "tiny-mochi",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": false,
-  "description": "Q 弹可爱温馨 + macOS 原生风格毛玻璃 Antigravity UI 皮肤（零依赖 CDP 注入、Sidecar 守护与无损互切）。",
+  "description": "Google Antigravity 毛玻璃双配色皮肤（Tiny Mochi）：白桃奶冻 & 晴空云朵、Q 弹物理弹簧手感、可捏小麻糬伴侣、Pulse 桥接与无损互切。",
   "license": "MIT",
   "author": "TinyNian",
   "repository": {

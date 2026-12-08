@@ -1,31 +1,53 @@
 <h1 align="center">Tiny Mochi · for Antigravity</h1>
 
-<p align="center">Google Antigravity 桌面端「Q 弹、可爱、温馨 + macOS 原生风格毛玻璃」主界面皮肤：零第三方依赖、CDP 无损热注入、支持与 <code>agy-harness-os</code> 单命令双向无损互切。</p>
+<p align="center">Google Antigravity 桌面端的「Q 弹温馨 + macOS 原生风格毛玻璃」主界面皮肤，内置 <strong>白桃奶冻</strong> 与 <strong>晴空云朵</strong> 两组双态（浅色 / 深色）配色，零外部依赖、支持与 <code>agy-harness-os</code> 单命令双向无损互切。</p>
 
-## 特性
+<p align="center">
+  <img src="screenshots/peach-home.webp" width="49%" alt="Tiny Mochi 白桃奶冻浅色空会话页">
+  <img src="screenshots/cloud-home.webp" width="49%" alt="Tiny Mochi 晴空云朵浅色空会话页">
+</p>
 
-- **原生毛玻璃层次**：基于 macOS Vibrancy 半透明材质层级与顶部高光棱线，支持四套风味主题（白桃奶冻 / 晴空云朵 / 抹茶奶盖 / 液态玻璃糖）与浅/暗双色自适应。
-- **Q 弹弹簧手感**：按钮、会话行、气泡与 Artifact 交付卡采用弹簧过冲与微扁回弹曲线，空会话页挂载可互动小麻糬伴侣。
-- **零依赖安全架构**：基于 Node.js >= 22 原生 WebSocket CDP 与 Sidecar 守护实现，运行期严格 `0 innerHTML`（兼容 Trusted Types），精准过滤只注入主工作台。
-- **双向互斥无损互切**：执行 `npm run install:plugin` 或 `npm run inject` 时，自动停掉互斥皮肤 `agy-harness-os` 的 Sidecar 守护进程、将其配置置为停用，并在浏览器端先执行 `window.__agyHarnessOs?.stop?.()` 清场后挂载自身。
+## 界面与手感
 
-## 安装与预览
+以下界面由仓库内预览页 [`demo/preview.html`](demo/preview.html) 直接加载真实源码 [`src/client.js`](src/client.js) 渲染生成：
 
-> 请在系统外部终端执行安装或注入命令，不要在 Antigravity 内部代理会话里操作真实 `~/.gemini`。
+<p align="center">
+  <img src="screenshots/peach-conv.webp" width="49%" alt="白桃奶冻：对话流、多介质胶囊、奶冻盒装 Artifact 交付卡与右侧栏">
+  <img src="screenshots/cloud-dark-settings.webp" width="49%" alt="晴空云朵深色：设置 → 外观中的 Tiny Mochi 双配色控制面板">
+</p>
+
+- **双配色精修（白桃奶冻 / 晴空云朵）**：
+  - **白桃奶冻 (`peach`)**：暖霞毛玻璃层次（`blur 28px / saturate 168%`）、奶油顶部内高光、暖可可墨色与白桃珊瑚点缀，搭配软弹果冻物理弹簧（刚度 `300` / 阻尼 `14`）、可点击软弹的白桃小麻糬伴侣与奶油软垫盒装 Artifact 交付卡。
+  - **晴空云朵 (`cloud`)**：贴近 macOS Sequoia 原生空气感的高通透磨砂（`blur 34px / saturate 192%`）、清晰发丝高光描边与晴空天青点缀，搭配轻快气垫弹簧（刚度 `460` / 阻尼 `24`）、呼吸晴空云朵伴侣与 Quick Look 玻璃窗 Artifact 交付卡。
+  - 两组配色均内置浅色与深色毛玻璃层级，自动跟随 Antigravity「外观（Appearance）」设置切换。
+- **内置真物理阻尼弹簧**：按钮、会话行、多介质文件胶囊、Artifact 交付卡与主页小麻糬均由零依赖二阶阻尼弹簧驱动，按住微扁蓄力、松手过冲回弹（开启「减弱动效」或系统减动画时自动静默）。
+- **侧栏、Pulse 停靠与季节特效兼容**：严守单分割线并完整保留拖拽热区；自动探测并折叠 `antigravity-pulse`，以 4 枚等宽圆润胶囊停靠至左侧栏底部，支持配额/上下文分级预警与正上方毛玻璃详情浮卡；原生兼容官方冬日积雪高度校准并隐藏挡手 `Hide snow` 按钮。
+- **双向互斥无损互切**：执行 `install` / `inject` 时自动停掉互斥皮肤 `agy-harness-os` 的 Sidecar 守护进程、将其配置置为停用，并在浏览器端先调用 `window.__agyHarnessOs?.stop?.()` 清场后再挂载自身（保留对方本地个性偏好以便随时无损切回）。
+
+## 安装
+
+需要 **Node.js >= 22.0.0**（零运行期第三方依赖，严守 `0 innerHTML`，兼容 Trusted Types）。
+
+> **请在系统外部终端执行安装或注入命令**，不要在 Antigravity 内部代理会话里操作真实 `~/.gemini`。
 
 ```bash
 git clone https://github.com/TinyNian/tiny-mochi.git
 cd tiny-mochi
 
-# 1. 打开本地互动选型 Demo（4 套气质对比与实时手感试玩）
-npm run demo
-
-# 2. 部署插件并启用后台守护 Sidecar（自动清场 agy-harness-os）
+# 1. 部署插件到 ~/.gemini/config/plugins/tiny-mochi 并启用后台守护 Sidecar（自动清场 agy-harness-os）
 npm run install:plugin
 
-# 3. 检查安装与 CDP 状态
+# 2. 检查安装、Sidecar、互斥皮肤与本地 CDP 状态
 npm run status
 ```
+
+若 `npm run status` 提示未检测到本地 CDP 端口，请退出后带本地调试桥启动一次 Antigravity：
+
+- **macOS**：
+  ```bash
+  open -a "/Applications/Antigravity.app" --args --remote-debugging-port=0
+  ```
+- **Windows / Linux**：在启动命令末尾加上 `--remote-debugging-port=0`。
 
 单次调试与卸载：
 
@@ -35,10 +57,27 @@ npm run remove
 npm run uninstall:plugin
 ```
 
-## 测试
+## 设置与本地预览
+
+打开 Antigravity **设置（Settings）→ 外观（Appearance）**，底部会自动挂载 **Tiny Mochi** 设置分节（也可直接点左侧栏左下角 `mochi 设置` 按钮一键跳转高亮）：
+
+- **启用 Tiny Mochi**：随时开关整套皮肤，无需重启。
+- **配色方案**：一键切换 `白桃奶冻` / `晴空云朵`。
+- **毛玻璃厚度**：提供 `轻雾` / `标准` / `浓磨砂` 三档。
+- **强调色**：支持取色器与任意 `#RRGGBB` 自定义（可一键重置回当前配色默认色）。
+- **季节特效**：`原色` / `单色` / `屏蔽` 三档。
+- **主页小麻糬伴侣 / 减弱弹簧动效**：按需开关陪伴动画与物理回弹。
+
+本地预览与单测：
 
 ```bash
+# 跑全量单测（源码 0 innerHTML、CSS 配平、Pulse 预警、Artifact 整形、沙盒双向互斥、回环 WebSocket CDP）
 npm test
+
+# 启动本地零依赖预览服务器
+npm run demo
+# 真实源码预览：http://127.0.0.1:8787/demo/preview.html
+# 四套选型实验台：http://127.0.0.1:8787/demo/
 ```
 
 ## 开源许可
