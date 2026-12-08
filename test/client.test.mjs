@@ -326,6 +326,9 @@ test('源码纪律：0 innerHTML、双配色 CSS 与 Pulse Shadow CSS 花括号�
       assert.equal(braces, 0, `CSS 花括号必须配平 (${variant}/${frost})`)
       assert.equal(/\s\[data-sash-handle\]\{[^}]*(?:width:0|max-width:0|flex:0 0 0)/.test(css), false, '严禁压零 [data-sash-handle] 宽度')
       assert.ok(css.includes('[data-testid="pane-titlebar-toolbar"]:not(.demo-topbar){border:0!important'), '绝不可给 pane-titlebar-toolbar 画通栏底边')
+      assert.ok(css.includes('.surface-composer-card,[data-mochi-composer="1"]){position:relative!important;border-radius:var(--mochi-r-card)!important;padding:12px 15px 10px!important;border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important'), '输入框本体必须禁止 backdrop-filter 以免困死 Pulse fixed 弹窗')
+      assert.ok(css.includes('.surface-composer-card,[data-mochi-composer="1"])::before{'), '输入框毛玻璃必须由 ::before 伪元素承载')
+      assert.ok(css.includes('[data-testid="overview-panel-host"]'), '必须透出 overview-panel-host 背景且不设 backdrop-filter')
     }
 
     for (const isDark of [false, true]) {
@@ -339,6 +342,7 @@ test('源码纪律：0 innerHTML、双配色 CSS 与 Pulse Shadow CSS 花括号�
         }
       }
       assert.equal(pBraces, 0)
+      assert.ok(pCss.includes(':host([data-mochi-pulse-docked="1"][data-layout="blocked"]){visibility:visible!important}'), '停靠态必须覆盖 Pulse 原生 data-layout=blocked 隐身规则')
     }
   }
 })
@@ -361,8 +365,9 @@ test('双配色切换（白桃奶冻 ↔ 晴空云朵）、Pulse 停靠预警与
   assert.ok(doc.getElementById('mochi-chrome') && body.firstChild === doc.getElementById('mochi-chrome'))
   assert.ok(doc.querySelector('.mochi-companion'))
 
-  /* Pulse 桥接与告警分层验证 */
+  /* Pulse 桥接与告警分层验证 + data-layout="blocked" 解锁点击弹窗验证 */
   const pulseHost = doc.getElementById('ag-pulse-status-bar')
+  pulseHost.setAttribute('data-layout', 'blocked')
   assert.equal(pulseHost.getAttribute('data-mochi-pulse-docked'), '1')
   assert.ok(pulseHost.shadowRoot.getElementById('mochi-pulse-skin'))
   const chips = doc.querySelectorAll('.mochi-pulse-chip')
@@ -370,6 +375,10 @@ test('双配色切换（白桃奶冻 ↔ 晴空云朵）、Pulse 停靠预警与
   assert.equal(chips[0].getAttribute('data-tone'), 'live')
   assert.equal(chips[2].getAttribute('data-tone'), 'warn', '22% 配额应触发 warn 预警')
   assert.equal(chips[3].getAttribute('data-tone'), 'danger', '92% 上下文应触发 danger 高危预警')
+
+  chips[2].click()
+  assert.equal(pulseHost.getAttribute('data-layout'), 'ready', '点击左下角 Pulse 胶囊应自动解除 blocked 布局锁')
+  assert.equal(pulseHost.shadowRoot.querySelector('[data-card="quota"]').getAttribute('aria-expanded'), 'true', '点击应真正展开对应 Pulse 详情卡')
 
   /* 切换至晴空云朵配色：应同步切换强调色与伴侣标记 */
   const cloudBtn = doc.querySelector('button[data-mochi-variant-opt="cloud"]')

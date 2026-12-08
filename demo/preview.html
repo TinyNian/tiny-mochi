@@ -387,6 +387,8 @@
               <button type="button" class="demo-footer-btn" data-testid="permissions-selector-trigger">workspace-write</button>
               <button type="button" class="demo-footer-btn" data-testid="model-selector-trigger">Gemini 4 Carbon · HIGH</button>
             </div>
+            <!-- 1:1 复刻真机：Pulse 位于 .surface-composer-card 内部且默认带 data-layout="blocked" -->
+            <div id="ag-pulse-status-bar" data-ag-pulse-bar="true" data-scope="main" data-layout="blocked"></div>
             <button type="button" class="demo-send-btn" data-testid="send-button" id="btn-home-send">发送 ↑</button>
           </footer>
         </div>
@@ -467,7 +469,7 @@
   </main>
 
   <!-- Right Auxiliary Pane -->
-  <aside class="demo-aux" data-testid="overview-panel-host">
+  <aside class="demo-aux" data-side-panel-body="1">
     <div class="demo-aux-tabs" role="tablist">
       <button type="button" role="tab" aria-selected="true">变更详情</button>
       <button type="button" role="tab" aria-selected="false">单测终端</button>
@@ -484,9 +486,6 @@
     </div>
   </aside>
 </div>
-
-<!-- 模拟开放 ShadowRoot 的 antigravity-pulse 节点，验证 client.js 真实停靠与皮肤注入 -->
-<div id="ag-pulse-status-bar" data-ag-pulse-bar="true" data-scope="main"></div>
 
 <!-- Settings → Appearance Modal -->
 <div class="demo-modal-scrim" id="settings-scrim" hidden>
@@ -532,7 +531,7 @@
     var host = document.getElementById('ag-pulse-status-bar')
     var sr = host.attachShadow({ mode: 'open' })
     var baseStyle = document.createElement('style')
-    baseStyle.textContent = '.bar{display:flex;gap:6px}.card{position:fixed;padding:14px 16px;font-size:12px;z-index:40}.card[hidden]{display:none}'
+    baseStyle.textContent = ':host([data-layout=blocked]){visibility:hidden!important;pointer-events:none!important}.bar{display:flex;gap:6px}.card{position:fixed;padding:14px 16px;font-size:12px;z-index:40}.card[hidden]{display:none}'
     sr.appendChild(baseStyle)
 
     var bar = document.createElement('div')
@@ -668,6 +667,12 @@
     if (params.get('aux') === '1') { shell.setAttribute('data-aux-open', '1'); btnAux.setAttribute('data-active', '1') }
     if (params.get('theme') === 'dark') btnTheme.setAttribute('data-active', '1')
     if (params.get('settings') === '1') openSettings()
+    if (params.get('openpulse') === '1') {
+      setTimeout(function () {
+        var chip = document.querySelector('.mochi-pulse-chip[data-pulse-id="quota"]')
+        if (chip) chip.click()
+      }, 120)
+    }
     syncPaletteBtns()
   })()
 </script>
