@@ -1,0 +1,11 @@
+{
+  "command": "node",
+  "args": [
+    "--max-old-space-size=96",
+    "main.mjs"
+  ],
+  "restart_policy": "always",
+  "display_name": "Tiny Mochi Skin",
+  "description": "Zero-ASAR live soft & bouncy macOS Vibrancy skin injection and settings sync for Antigravity.",
+  "has_web_ui": false
+}

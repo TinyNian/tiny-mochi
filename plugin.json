@@ -1,0 +1,13 @@
+{
+  "name": "tiny-mochi",
+  "displayName": "Tiny Mochi",
+  "version": "0.1.0",
+  "description": "Soft, bouncy, cozy macOS Vibrancy frosted-glass workbench skin for Google Antigravity.",
+  "author": {
+    "name": "TinyNian",
+    "url": "https://github.com/TinyNian"
+  },
+  "homepage": "https://github.com/TinyNian/tiny-mochi#readme",
+  "repository": "https://github.com/TinyNian/tiny-mochi",
+  "logo": "assets/logo.svg"
+}

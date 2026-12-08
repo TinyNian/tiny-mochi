@@ -1,0 +1,24 @@
+{
+  "name": "tiny-mochi",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Q 弹可爱温馨 + macOS 原生风格毛玻璃 Antigravity UI 皮肤（零依赖 CDP 注入、Sidecar 守护与无损互切）。",
+  "license": "MIT",
+  "author": "TinyNian",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TinyNian/tiny-mochi.git"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "install:plugin": "node tools/cli.mjs install",
+    "uninstall:plugin": "node tools/cli.mjs uninstall",
+    "status": "node tools/cli.mjs status",
+    "inject": "node tools/cli.mjs inject",
+    "remove": "node tools/cli.mjs remove",
+    "demo": "node tools/demo-server.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}
