@@ -79,45 +79,49 @@ test('DevToolsActivePort 解析、Sidecar 目录映射与配置原子落盘', ()
   }
 })
 
-test('CLI 沙盒安装、卸载与对 agy-harness-os 双向互斥停用（停 daemon + sidecar enabled=false）', async () => {
+test('CLI 沙盒安装、卸载与对 agy-harness-os 双主题共存待命（保持对端 sidecar 常驻 + 仅将对端配置置为 enabled=false）', async () => {
   const sb = fs.mkdtempSync(path.join(os.tmpdir(), 'mochi-cli-'))
   const geminiDir = path.join(sb, '.gemini')
   const agCfgPath = path.join(geminiDir, 'config', 'config.json')
+  const peerPluginDir = path.join(geminiDir, 'config', 'plugins', 'agy-harness-os')
   const peerStateDir = path.join(geminiDir, 'antigravity', 'plugin_data', 'agy-harness-os')
   fs.mkdirSync(path.dirname(agCfgPath), { recursive: true })
+  fs.mkdirSync(peerPluginDir, { recursive: true })
   fs.mkdirSync(peerStateDir, { recursive: true })
+  fs.writeFileSync(path.join(peerPluginDir, 'plugin.json'), '{"name":"agy-harness-os"}\n')
+  fs.writeFileSync(path.join(peerStateDir, 'config.json'), JSON.stringify({
+    enabled: true,
+    accent: '#05137a'
+  }, null, 2) + '\n')
 
   fs.writeFileSync(agCfgPath, JSON.stringify({
     userSettings: { theme: 'light' },
     sidecars: {
       'antigravity-pulse/panel': { enabled: true },
-      'agy-harness-os/daemon': { enabled: true, customProp: 'keep-me' }
+      'agy-harness-os/daemon': { enabled: false, customProp: 'keep-me' }
     }
   }, null, 2) + '\n', { mode: 0o600 })
 
-  const dummyPeerDaemon = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })
-  const peerPidFile = path.join(peerStateDir, '.daemon.pid')
-  fs.writeFileSync(peerPidFile, String(dummyPeerDaemon.pid) + '\n')
   const missingPortFile = path.join(sb, 'DevToolsActivePort.missing')
 
   try {
-    assert.equal(isProcessAlive(dummyPeerDaemon.pid), true, '前置模拟 agy-harness-os daemon 应处于运行态')
-
     const instRaw = execFileSync(process.execPath, [
       cliPath, 'install', '--gemini-dir', geminiDir, '--port-file', missingPortFile, '--json'
     ], { encoding: 'utf8' })
     const instRes = JSON.parse(instRaw)
     assert.equal(instRes.installed, true)
-    assert.equal(instRes.peerDeactivated.stoppedPeerPid, dummyPeerDaemon.pid, '应向互斥皮肤 daemon 发送 SIGTERM')
-    assert.equal(instRes.peerDeactivated.peerDisabled, true, '应停用互斥皮肤 sidecar')
-    assert.equal(await waitForExit(dummyPeerDaemon.pid), true, '互斥皮肤 daemon 进程应已退出')
-    assert.equal(fs.existsSync(peerPidFile), false, '应清理对方 .daemon.pid')
+    assert.equal(instRes.peerStandby.peerStandby, true, '应将对端皮肤配置置为待命态')
+    assert.equal(instRes.peerStandby.peerCoexisting, true, '应保持对端皮肤 sidecar 常驻启用')
+
+    const afterPeerCfg = JSON.parse(fs.readFileSync(path.join(peerStateDir, 'config.json'), 'utf8'))
+    assert.equal(afterPeerCfg.enabled, false, 'agy-harness-os 配置应置为 enabled=false')
+    assert.equal(afterPeerCfg.accent, '#05137a', '必须完整保留 agy-harness-os 原有强调色')
 
     const afterInstallCfg = JSON.parse(fs.readFileSync(agCfgPath, 'utf8'))
     assert.equal(afterInstallCfg.userSettings.theme, 'light', '必须保留 userSettings')
     assert.equal(afterInstallCfg.sidecars['antigravity-pulse/panel'].enabled, true, '必须保留无关插件 sidecar')
     assert.equal(afterInstallCfg.sidecars['tiny-mochi/daemon'].enabled, true, '应开启 tiny-mochi daemon')
-    assert.equal(afterInstallCfg.sidecars['agy-harness-os/daemon'].enabled, false, '应将 agy-harness-os sidecar 置为 false')
+    assert.equal(afterInstallCfg.sidecars['agy-harness-os/daemon'].enabled, true, '应保持 agy-harness-os sidecar 开启以便外观页实时互切')
     assert.equal(afterInstallCfg.sidecars['agy-harness-os/daemon'].customProp, 'keep-me', '应保留对方其它配置字段')
 
     const statusRaw = execFileSync(process.execPath, [
@@ -126,7 +130,7 @@ test('CLI 沙盒安装、卸载与对 agy-harness-os 双向互斥停用（停 da
     const statusRes = JSON.parse(statusRaw)
     assert.equal(statusRes.installed, true)
     assert.equal(statusRes.sidecarEnabled, true)
-    assert.equal(statusRes.peerSidecarEnabled, false)
+    assert.equal(statusRes.peerSidecarEnabled, true)
 
     const uninstRaw = execFileSync(process.execPath, [
       cliPath, 'uninstall', '--gemini-dir', geminiDir, '--port-file', missingPortFile, '--json'
@@ -137,26 +141,24 @@ test('CLI 沙盒安装、卸载与对 agy-harness-os 双向互斥停用（停 da
 
     const afterUninstCfg = JSON.parse(fs.readFileSync(agCfgPath, 'utf8'))
     assert.equal('tiny-mochi/daemon' in afterUninstCfg.sidecars, false)
-    assert.equal(afterUninstCfg.sidecars['agy-harness-os/daemon'].enabled, false)
+    assert.equal(afterUninstCfg.sidecars['agy-harness-os/daemon'].enabled, true)
   } finally {
-    try { process.kill(dummyPeerDaemon.pid, 'SIGKILL') } catch { /* noop */ }
     fs.rmSync(sb, { recursive: true, force: true })
   }
 })
 
-test('CLI inject 在无损切场时同样自动停掉对方 daemon 并把对方 sidecar 置为 false', async () => {
+test('CLI inject 在激活时将对方配置置为待命态并保持对方 sidecar 开启', async () => {
   const sb = fs.mkdtempSync(path.join(os.tmpdir(), 'mochi-inj-'))
   const geminiDir = path.join(sb, '.gemini')
   const agCfgPath = path.join(geminiDir, 'config', 'config.json')
   const peerStateDir = path.join(geminiDir, 'antigravity', 'plugin_data', 'agy-harness-os')
   fs.mkdirSync(path.dirname(agCfgPath), { recursive: true })
   fs.mkdirSync(peerStateDir, { recursive: true })
+  fs.writeFileSync(path.join(peerStateDir, 'config.json'), '{"enabled":true,"accent":"#05137a"}\n')
   fs.writeFileSync(agCfgPath, JSON.stringify({
-    sidecars: { 'agy-harness-os/daemon': { enabled: true } }
+    sidecars: { 'agy-harness-os/daemon': { enabled: false } }
   }, null, 2) + '\n', { mode: 0o600 })
 
-  const dummyPeerDaemon = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })
-  fs.writeFileSync(path.join(peerStateDir, '.daemon.pid'), String(dummyPeerDaemon.pid) + '\n')
   const missingPortFile = path.join(sb, 'DevToolsActivePort.missing')
 
   try {
@@ -169,18 +171,16 @@ test('CLI inject 在无损切场时同样自动停掉对方 daemon 并把对方 
       rawOut = err.stdout || ''
     }
     const res = JSON.parse(rawOut)
-    assert.equal(res.peerDeactivated.stoppedPeerPid, dummyPeerDaemon.pid)
-    assert.equal(res.peerDeactivated.peerDisabled, true)
-    assert.equal(await waitForExit(dummyPeerDaemon.pid), true)
+    assert.equal(res.peerStandby.peerStandby, true)
+    assert.equal(res.peerStandby.peerCoexisting, true)
     const afterCfg = JSON.parse(fs.readFileSync(agCfgPath, 'utf8'))
-    assert.equal(afterCfg.sidecars['agy-harness-os/daemon'].enabled, false)
+    assert.equal(afterCfg.sidecars['agy-harness-os/daemon'].enabled, true)
   } finally {
-    try { process.kill(dummyPeerDaemon.pid, 'SIGKILL') } catch { /* noop */ }
     fs.rmSync(sb, { recursive: true, force: true })
   }
 })
 
-test('本地回环 Mock CDP 服务：端到端验证先清场 __agyHarnessOs.stop 再注入 tiny-mochi', async () => {
+test('本地回环 Mock CDP 服务：端到端验证先让 __agyHarnessOs 自动关闭待命再注入 tiny-mochi', async () => {
   const evaluated = []
   const server = http.createServer((req, res) => {
     if (req.url === '/json/list') {
@@ -267,10 +267,11 @@ test('本地回环 Mock CDP 服务：端到端验证先清场 __agyHarnessOs.sto
     assert.equal(inj.injected, 1)
     assert.equal(evaluated.length, 1)
     const expr = evaluated[0].expression
-    const clearIdx = expr.indexOf('window.__agyHarnessOs.stop()')
+    const pauseIdx = expr.indexOf('window.__agyHarnessOs.updateSettings({ enabled: false })')
     const cfgIdx = expr.indexOf('__TINY_MOCHI_CONFIG__')
-    assert.ok(clearIdx !== -1, '注入脚本必须包含 __agyHarnessOs.stop() 清场逻辑')
-    assert.ok(cfgIdx > clearIdx, '必须先清场 __agyHarnessOs 再注入 __TINY_MOCHI_CONFIG__')
+    assert.ok(pauseIdx !== -1, '注入脚本应将 __agyHarnessOs 切为关闭待命态并保留设置块')
+    assert.equal(expr.includes('window.__agyHarnessOs.stop()'), false, '不应销毁对端设置块')
+    assert.ok(cfgIdx > pauseIdx, '必须先将 __agyHarnessOs 切为关闭态再注入 __TINY_MOCHI_CONFIG__')
 
     const rem = await cdp.removeOnce({ port, stateDir: sb })
     assert.equal(rem.ok, true)

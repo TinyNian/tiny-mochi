@@ -72,7 +72,7 @@ function updateGlobalSidecarFlag(geminiDir, enable, peerAction = 'keep') {
       throw new Error(`Unexpected JSON root in ${cfgPath}`)
     }
   } else if (!enable && peerAction === 'keep') {
-    return { updated: false, peerDisabled: false }
+    return { updated: false, peerCoexisting: false }
   }
 
   if (!data.sidecars || typeof data.sidecars !== 'object' || Array.isArray(data.sidecars)) {
@@ -88,24 +88,25 @@ function updateGlobalSidecarFlag(geminiDir, enable, peerAction = 'keep') {
     delete data.sidecars[SIDECAR_ID]
   }
 
-  let peerDisabled = false
-  if (peerAction === 'disable' && data.sidecars[PEER_SIDECAR_ID] && typeof data.sidecars[PEER_SIDECAR_ID] === 'object') {
+  let peerCoexisting = false
+  const peerPluginInstalled = fs.existsSync(path.join(geminiDir, 'config', 'plugins', PEER_PLUGIN_NAME, 'plugin.json'))
+  if (peerAction === 'coexist' && (peerPluginInstalled || data.sidecars[PEER_SIDECAR_ID])) {
     data.sidecars[PEER_SIDECAR_ID] = {
-      ...data.sidecars[PEER_SIDECAR_ID],
-      enabled: false
+      ...(typeof data.sidecars[PEER_SIDECAR_ID] === 'object' ? data.sidecars[PEER_SIDECAR_ID] : {}),
+      enabled: true
     }
-    peerDisabled = true
+    peerCoexisting = true
   }
 
-  if (enable === null && !peerDisabled) {
-    return { updated: false, peerDisabled: false }
+  if (enable === null && !peerCoexisting) {
+    return { updated: false, peerCoexisting: false }
   }
 
   fs.mkdirSync(path.dirname(cfgPath), { recursive: true })
   const tmp = `${cfgPath}.tmp.${process.pid}.${Date.now()}`
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', { mode })
   fs.renameSync(tmp, cfgPath)
-  return { updated: true, peerDisabled }
+  return { updated: true, peerCoexisting }
 }
 
 function readSidecarEnabled(geminiDir, sidecarId = SIDECAR_ID) {
@@ -149,17 +150,33 @@ function stopDaemonByStateDir(stateDir, pluginName, isDefaultHost = false) {
   return stoppedPid
 }
 
-function deactivatePeerSkin(geminiDir, env, isDefaultHost, noConfigEdit) {
+function syncPeerStandby(geminiDir, env, noConfigEdit) {
   const peerStateDir = cdp.resolvePeerStateDir(env, os.homedir())
-  const stoppedPeerPid = stopDaemonByStateDir(peerStateDir, PEER_PLUGIN_NAME, isDefaultHost)
-  let peerDisabled = false
+  const peerCfgPath = path.join(peerStateDir, 'config.json')
+  const peerPluginInstalled = fs.existsSync(path.join(geminiDir, 'config', 'plugins', PEER_PLUGIN_NAME, 'plugin.json'))
+  let peerStandby = false
+  if (fs.existsSync(peerCfgPath) || peerPluginInstalled) {
+    try {
+      let raw = {}
+      if (fs.existsSync(peerCfgPath)) {
+        raw = JSON.parse(fs.readFileSync(peerCfgPath, 'utf8'))
+      }
+      fs.mkdirSync(peerStateDir, { recursive: true })
+      const next = { ...(raw && typeof raw === 'object' ? raw : {}), enabled: false }
+      const tmp = `${peerCfgPath}.tmp.${process.pid}.${Date.now()}`
+      fs.writeFileSync(tmp, JSON.stringify(next, null, 2) + '\n', { mode: 0o600 })
+      fs.renameSync(tmp, peerCfgPath)
+      peerStandby = true
+    } catch { /* ignore */ }
+  }
+  let peerCoexisting = false
   if (!noConfigEdit) {
     try {
-      const res = updateGlobalSidecarFlag(geminiDir, null, 'disable')
-      peerDisabled = res.peerDisabled
+      const res = updateGlobalSidecarFlag(geminiDir, null, 'coexist')
+      peerCoexisting = res.peerCoexisting
     } catch { /* ignore if malformed or absent */ }
   }
-  return { stoppedPeerPid, peerDisabled }
+  return { peerStandby, peerCoexisting }
 }
 
 async function run() {
@@ -176,7 +193,7 @@ async function run() {
 
   if (args.cmd === 'install') {
     stopDaemonByStateDir(cdp.resolveStateDir(env), PLUGIN_NAME, isDefaultHost)
-    const peerResult = deactivatePeerSkin(geminiDir, env, isDefaultHost, args.noConfigEdit)
+    const peerResult = syncPeerStandby(geminiDir, env, args.noConfigEdit)
 
     const stageDir = `${pluginDir}.stage.${process.pid}`
     fs.rmSync(stageDir, { recursive: true, force: true })
@@ -192,9 +209,9 @@ async function run() {
 
     let sidecarConfigured = false
     if (!args.noConfigEdit) {
-      const res = updateGlobalSidecarFlag(geminiDir, true, 'disable')
+      const res = updateGlobalSidecarFlag(geminiDir, true, 'coexist')
       sidecarConfigured = res.updated
-      peerResult.peerDisabled = peerResult.peerDisabled || res.peerDisabled
+      peerResult.peerCoexisting = peerResult.peerCoexisting || res.peerCoexisting
     }
 
     const prevCfg = cdp.readConfig(cdpOpts)
@@ -209,7 +226,7 @@ async function run() {
       installed: true,
       pluginDir,
       sidecarConfigured,
-      peerDeactivated: peerResult,
+      peerStandby: peerResult,
       liveInjected: live.injected || 0,
       cdpPort: live.port || null
     }
@@ -218,8 +235,8 @@ async function run() {
     } else {
       console.log(`✓ 已安装到 ${pluginDir}`)
       if (sidecarConfigured) console.log(`✓ 已启用后台守护 Sidecar (${SIDECAR_ID})`)
-      if (peerResult.stoppedPeerPid || peerResult.peerDisabled) {
-        console.log(`✓ 已自动停用互斥皮肤 ${PEER_PLUGIN_NAME}`)
+      if (peerResult.peerStandby || peerResult.peerCoexisting) {
+        console.log(`✓ 已将 ${PEER_PLUGIN_NAME} 设为外观页共存待命态（可在设置 → 外观中实时互切）`)
       }
       if (live.ok && live.injected > 0) {
         console.log(`✓ 已实时注入 ${live.injected} 个运行中的 Antigravity 窗口`)
@@ -256,9 +273,9 @@ async function run() {
   }
 
   if (args.cmd === 'inject') {
-    const peerResult = deactivatePeerSkin(geminiDir, env, isDefaultHost, args.noConfigEdit)
-    const res = await cdp.injectOnce(cdpOpts)
-    const out = { ...res, peerDeactivated: peerResult }
+    const peerResult = syncPeerStandby(geminiDir, env, args.noConfigEdit)
+    const res = await cdp.injectOnce({ ...cdpOpts, forceEnable: true })
+    const out = { ...res, peerStandby: peerResult }
     if (args.json) console.log(JSON.stringify(out, null, 2))
     else if (!res.ok) {
       console.error(`未检测到 CDP 端口，请使用 ${launchHint()} 启动 Antigravity`)

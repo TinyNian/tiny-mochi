@@ -1,6 +1,6 @@
 <h1 align="center">Tiny Mochi · for Antigravity</h1>
 
-<p align="center">Google Antigravity 桌面端的「Q 弹温馨 + macOS 原生风格毛玻璃」主界面皮肤，内置 <strong>白桃奶冻</strong>、<strong>晴空云朵</strong> 与 <strong>黑白芝麻</strong> 三组双态（浅色 / 深色）配色，零外部依赖、支持与 <code>agy-harness-os</code> 单命令双向无损互切。</p>
+<p align="center">Google Antigravity 桌面端的「Q 弹温馨 + macOS 原生风格毛玻璃」主界面皮肤，内置 <strong>白桃奶冻</strong>、<strong>晴空云朵</strong> 与 <strong>黑白芝麻</strong> 三组双态（浅色 / 深色）配色，零外部依赖、支持与 <code>agy-harness-os</code> 在「设置 → 外观」中同屏共存与实时互切。</p>
 
 <p align="center">
   <img src="screenshots/peach-home.webp" width="32%" alt="Tiny Mochi 白桃奶冻浅色空会话页">
@@ -25,7 +25,7 @@
   - 三组配色均内置浅色与深色毛玻璃层级，自动跟随 Antigravity「外观（Appearance）」设置切换。
 - **内置真物理阻尼弹簧**：按钮、会话行、多介质文件胶囊、Artifact 交付卡与主页小麻糬均由零依赖二阶阻尼弹簧驱动，按住微扁蓄力、松手过冲回弹（开启「减弱动效」或系统减动画时自动静默）。
 - **侧栏、Pulse 停靠与季节特效兼容**：严守单分割线并完整保留拖拽热区；自动探测并折叠 `antigravity-pulse`，以 4 枚等宽圆润胶囊停靠至左侧栏底部，支持配额/上下文分级预警与正上方毛玻璃详情浮卡；原生兼容官方冬日积雪高度校准并隐藏挡手 `Hide snow` 按钮。
-- **双向互斥无损互切**：执行 `install` / `inject` 时自动停掉互斥皮肤 `agy-harness-os` 的 Sidecar 守护进程、将其配置置为停用，并在浏览器端先调用 `window.__agyHarnessOs?.stop?.()` 清场后再挂载自身（保留对方本地个性偏好以便随时无损切回）。
+- **外观页双主题实时互切**：与 `agy-harness-os` 同时常驻于「设置 → 外观」面板中，未启用的主题自动收起下方细项并保留独立开关；点开其中一套时另一套自动关闭而不消失，无需回终端执行命令即可毫秒级实时互切。
 
 ## 安装
 
@@ -37,7 +37,7 @@
 git clone https://github.com/TinyNian/tiny-mochi.git
 cd tiny-mochi
 
-# 1. 部署插件到 ~/.gemini/config/plugins/tiny-mochi 并启用后台守护 Sidecar（自动清场 agy-harness-os）
+# 1. 部署插件到 ~/.gemini/config/plugins/tiny-mochi 并启用后台守护 Sidecar（与 agy-harness-os 同屏共存）
 npm run install:plugin
 
 # 2. 检查安装、Sidecar、互斥皮肤与本地 CDP 状态

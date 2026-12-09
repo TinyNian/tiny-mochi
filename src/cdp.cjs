@@ -267,20 +267,41 @@ class CdpSession {
 }
 
 /**
- * 浏览器端清场互斥皮肤 agy-harness-os（保留对方 localStorage 个性配置以便将来无损切回）。
+ * 浏览器端共存让位：当 tiny-mochi 以启用态注入时，自动将已挂载的 agy-harness-os 切为关闭待命态（保留其在「设置 → 外观」中的设置卡片）。
  */
-function buildPeerRemovalExpression() {
+function buildPeerPauseExpression() {
   return `(function(){
-    if (window.__agyHarnessOs && typeof window.__agyHarnessOs.stop === 'function') {
-      try { window.__agyHarnessOs.stop(); } catch (e) {}
-      try { delete window.__agyHarnessOs; } catch (e) {}
+    if (window.__agyHarnessOs && typeof window.__agyHarnessOs.updateSettings === 'function') {
+      try {
+        var ps = typeof window.__agyHarnessOs.getSettings === 'function' ? window.__agyHarnessOs.getSettings() : null;
+        if (!ps || ps.enabled !== false) window.__agyHarnessOs.updateSettings({ enabled: false });
+      } catch (e) {}
     }
-    try { delete window.__AGY_HARNESS_OS_CONFIG__; } catch (e) {}
-    var s = document.querySelector('style[data-plugin="agy-harness-os"]');
-    if (s) s.remove();
-    var c = document.getElementById('hos-chrome');
-    if (c) c.remove();
   })();`
+}
+
+function buildPeerStandbyBootstrap(opts = {}) {
+  try {
+    const geminiDir = resolveGeminiDir(opts.env, opts.homeDir)
+    const peerClientPath = path.join(geminiDir, 'config', 'plugins', PEER_PLUGIN_NAME, 'src', 'client.js')
+    if (!fs.existsSync(peerClientPath)) return ''
+    const peerSrc = fs.readFileSync(peerClientPath, 'utf8')
+    const peerHash = crypto.createHash('sha256').update(peerSrc).digest('hex').slice(0, 16)
+    let peerRaw = {}
+    try {
+      peerRaw = JSON.parse(fs.readFileSync(path.join(resolvePeerStateDir(opts.env, opts.homeDir), 'config.json'), 'utf8'))
+    } catch { /* use defaults */ }
+    const peerBootCfg = {
+      ...peerRaw,
+      enabled: false,
+      forceStandby: true,
+      codeHash: peerHash,
+      binding: '__agyHarnessOsSetting'
+    }
+    return `if (!window.__agyHarnessOs) {\nwindow.__AGY_HARNESS_OS_CONFIG__ = ${JSON.stringify(peerBootCfg)};\n${peerSrc}\n}`
+  } catch {
+    return ''
+  }
 }
 
 function buildInjectionSource(config, opts = {}) {
@@ -289,10 +310,12 @@ function buildInjectionSource(config, opts = {}) {
   const bootCfg = {
     ...sanitizeSettings(config, DEFAULTS),
     ...(opts.forceEnable ? { enabled: true, forceEnable: true } : {}),
+    ...(opts.forceStandby ? { enabled: false, forceStandby: true } : {}),
     codeHash,
     binding: BINDING_NAME
   }
-  const script = `${buildPeerRemovalExpression()}\nwindow.__TINY_MOCHI_CONFIG__ = ${JSON.stringify(bootCfg)};\n${clientSrc}`
+  const prefix = bootCfg.enabled !== false ? `${buildPeerPauseExpression()}\n` : ''
+  const script = `${prefix}window.__TINY_MOCHI_CONFIG__ = ${JSON.stringify(bootCfg)};\n${clientSrc}`
   return { script, codeHash, bootCfg }
 }
 
@@ -321,12 +344,17 @@ async function injectOnce(opts = {}) {
   }
   const targets = await listWorkbenchTargets(port)
   const cfg = readConfig(opts)
-  const { script } = buildInjectionSource(cfg, { forceEnable: Boolean(opts.forceEnable) })
+  const { script, bootCfg } = buildInjectionSource(cfg, {
+    forceEnable: Boolean(opts.forceEnable),
+    forceStandby: Boolean(opts.forceStandby)
+  })
+  const peerBootstrap = bootCfg.enabled !== false ? buildPeerStandbyBootstrap(opts) : ''
+  const fullScript = peerBootstrap ? `${script}\n${peerBootstrap}` : script
   let injected = 0
   for (const t of targets) {
     const session = await CdpSession.connect(t.webSocketDebuggerUrl)
     try {
-      await session.evaluate(script)
+      await session.evaluate(fullScript)
       injected++
     } finally {
       session.close()
@@ -374,7 +402,7 @@ module.exports = {
   isWorkbenchTarget,
   listWorkbenchTargets,
   CdpSession,
-  buildPeerRemovalExpression,
+  buildPeerPauseExpression,
   buildInjectionSource,
   buildRemovalExpression,
   injectOnce,

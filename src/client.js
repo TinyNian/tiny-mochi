@@ -21,12 +21,6 @@
   if (root && root.document) {
     root.__tinyMochiFactory = mod
     if (root.__TINY_MOCHI_BOOT_CFG__ !== false) {
-      /* 若检测到互斥皮肤 agy-harness-os 仍在场，先无损清场再挂载 tiny-mochi */
-      var peer = root.__agyHarnessOs
-      if (peer && typeof peer.stop === 'function') {
-        try { peer.stop() } catch (e) { /* noop */ }
-        try { delete root.__agyHarnessOs } catch (e) { root.__agyHarnessOs = undefined }
-      }
       var prev = root.__tinyMochi
       var initCfg = root.__TINY_MOCHI_CONFIG__ || {}
       if (prev && typeof prev.stop === 'function') {
@@ -45,7 +39,9 @@
   'use strict'
 
   var NS = 'tiny-mochi'
-  var VERSION = '0.2.2'
+  var PEER_NS = 'agy-harness-os'
+  var ACTIVE_SKIN_KEY = 'agy-active-skin'
+  var VERSION = '0.3.0'
   var STORAGE_KEY = NS + ':settings.v1'
   var CSS_ID = NS + '/main.css'
   var PULSE_STYLE_ID = 'mochi-pulse-skin'
@@ -689,8 +685,12 @@
       DLG + ' :is([data-mochi-card-active="1"],[role="radiogroup"]:not(.mochi-seg):not([data-slot="toggle-group"]) > :is([role="radio"],button,label):is([aria-checked="true"],[data-state="checked"],[aria-pressed="true"],[data-selected="true"])){border:1.5px solid var(--mochi-accent)!important;background:var(--mochi-elev)!important;box-shadow:var(--mochi-spec)!important}',
       B + ' [role="switch"]:not(.sw){border-radius:999px!important;border:0!important;background:var(--mochi-hair-strong)!important}',
       B + ' [role="switch"]:not(.sw)[aria-checked="true"]{background:var(--mochi-accent)!important}',
-      /* Tiny Mochi 设置分节 */
+      /* Tiny Mochi 设置分节（自带关闭态 fallback 色值与折叠收起规则，保证与其它主题同屏共存时开关与边框始终清晰） */
+      ':is(html,body):not([data-mochi]):not([data-mochi-root]) #' + SETTINGS_SEC_ID + '{--mochi-card:rgba(128,128,138,.06);--mochi-elev:rgba(255,255,255,.92);--mochi-ink:inherit;--mochi-muted:rgba(120,120,130,.86);--mochi-hair:rgba(125,125,135,.16);--mochi-hair-strong:rgba(125,125,135,.34);--mochi-rim:rgba(125,125,135,.24);--mochi-spec:none;--mochi-accent:#ff7e6b;--mochi-accent-ink:#c25645;--mochi-accent-rgb:255,126,107;--mochi-send-ink:#ffffff;--mochi-blur:16px;--mochi-sat:140%;--mochi-spring:cubic-bezier(0.34,1.56,0.64,1)}',
+      ':is(html.dark,body.dark,html[data-theme="dark"],body[data-hos-theme="dark"]):not([data-mochi]):not([data-mochi-root]) #' + SETTINGS_SEC_ID + '{--mochi-card:rgba(255,255,255,.04);--mochi-elev:rgba(36,36,40,.92);--mochi-muted:rgba(180,180,190,.76);--mochi-hair:rgba(255,255,255,.12);--mochi-hair-strong:rgba(255,255,255,.28);--mochi-rim:rgba(255,255,255,.18);--mochi-accent-ink:#ffa99b}',
       '#' + SETTINGS_SEC_ID + '{margin-top:22px;padding:18px 20px;border-radius:20px;background:var(--mochi-card);border:1px solid var(--mochi-rim);box-shadow:var(--mochi-spec);backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat));transition:box-shadow 260ms ease}',
+      '#' + SETTINGS_SEC_ID + '[data-skin-off="1"] .mochi-sec-more{display:none!important}',
+      '#' + SETTINGS_SEC_ID + '[data-skin-off="1"]{padding:14px 18px}',
       '#' + SETTINGS_SEC_ID + '[data-mochi-flash="1"]{box-shadow:var(--mochi-spec),0 0 0 3px rgba(var(--mochi-accent-rgb),.36)}',
       '#' + SETTINGS_SEC_ID + ' .mochi-sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}',
       '#' + SETTINGS_SEC_ID + ' .mochi-sec-title{font-weight:700;font-size:15px;color:var(--mochi-ink)}',
@@ -778,15 +778,55 @@
     var codeHash = String(initCfg.codeHash || '')
     var bindingName = String(initCfg.binding || '__tinyMochiSetting')
 
+    function readActiveSkinOwner() {
+      try {
+        return String(win.localStorage.getItem(ACTIVE_SKIN_KEY) || '')
+      } catch (e) {
+        return ''
+      }
+    }
+
+    function writeActiveSkinOwner(owner) {
+      try {
+        win.localStorage.setItem(ACTIVE_SKIN_KEY, String(owner || ''))
+      } catch (e) { /* noop */ }
+    }
+
     function readLocalSettings() {
       var merged = sanitizeSettings(initCfg, DEFAULTS)
       try {
         var raw = JSON.parse(win.localStorage.getItem(STORAGE_KEY) || '{}')
-        if (initCfg.forceEnable) delete raw.enabled
+        if (initCfg.forceEnable || initCfg.forceStandby) delete raw.enabled
         merged = sanitizeSettings(raw, merged)
       } catch (e) { /* noop */ }
-      if (initCfg.forceEnable) writeLocalSettings(merged)
+      if (initCfg.forceStandby) {
+        merged.enabled = false
+        writeLocalSettings(merged)
+      } else if (initCfg.forceEnable) {
+        merged.enabled = true
+        writeActiveSkinOwner(NS)
+        writeLocalSettings(merged)
+      } else {
+        var owner = readActiveSkinOwner()
+        if (owner && owner !== NS) {
+          merged.enabled = false
+        } else if (merged.enabled && !owner) {
+          writeActiveSkinOwner(NS)
+        }
+      }
       return merged
+    }
+
+    function pausePeerSkin() {
+      var peer = win.__agyHarnessOs
+      if (peer && typeof peer.updateSettings === 'function') {
+        try {
+          var ps = typeof peer.getSettings === 'function' ? peer.getSettings() : null
+          if (!ps || ps.enabled !== false) {
+            peer.updateSettings({ enabled: false })
+          }
+        } catch (e) { /* noop */ }
+      }
     }
 
     function writeLocalSettings(next) {
@@ -1887,6 +1927,8 @@
 
     function syncSettingsSectionUi(sec) {
       if (!sec) return
+      if (S.enabled) sec.removeAttribute('data-skin-off')
+      else sec.setAttribute('data-skin-off', '1')
       sec.querySelectorAll('button[data-mochi-key]').forEach(function (btn) {
         btn.setAttribute('aria-checked', String(Boolean(S[btn.getAttribute('data-mochi-key')])))
       })
@@ -2050,21 +2092,24 @@
           el('span', { className: 'mochi-sec-title', textContent: 'Tiny Mochi' }),
           el('span', { className: 'mochi-sec-ver', textContent: 'v' + VERSION })
         ]),
-        el('div', { className: 'k', textContent: '皮肤与毛玻璃' }),
-        makeRow('启用 Tiny Mochi', '关掉后立即恢复 Antigravity 原生界面，无需重启。', makeSwitch('enabled', '启用 Tiny Mochi')),
-        makeRow('配色方案', '白桃奶冻（暖调软弹）、晴空云朵（通透磨砂）与黑白芝麻（极简黑白灰）三组一键切换。', variantCtrl),
-        makeRow('毛玻璃厚度', '调节侧栏、输入框、交付卡与悬浮菜单的磨砂层次。', frostCtrl),
-        makeRow('强调色', '点击色块呼出取色器，或输入任意 #RRGGBB 色值。', el('div', { className: 'mochi-cp' }, [
-          el('label', { className: 'mochi-cp-swatch', title: '点击选色' }, [swatchFill, colorInput]),
-          hexInput,
-          resetBtn
-        ])),
-        makeRow('季节特效', '适配官方节日输入框积雪高度，并自动隐藏挡手浮钮。', seasonalCtrl),
-        el('div', { className: 'k', textContent: '陪伴与 Q 弹手感' }),
-        makeRow('主页小麻糬伴侣', '在空会话主页显示随配色切换的可捏小麻糬（白桃团子 / 晴空云朵 / 黑白芝麻）。', makeSwitch('companion', '主页小麻糬伴侣')),
-        makeRow('减弱弹簧动效', '关闭悬浮动画与按压物理回弹；系统减动画时自动生效。', makeSwitch('reduceMotion', '减弱弹簧动效')),
-        el('div', { className: 'note', textContent: '三组配色均内置浅色与深色毛玻璃层级，自动跟随 Antigravity「外观」切换。' })
+        makeRow('启用 Tiny Mochi', '开启时自动关闭另一套主题；关掉后恢复 Antigravity 原生界面。', makeSwitch('enabled', '启用 Tiny Mochi')),
+        el('div', { className: 'mochi-sec-more' }, [
+          el('div', { className: 'k', textContent: '皮肤与毛玻璃' }),
+          makeRow('配色方案', '白桃奶冻（暖调软弹）、晴空云朵（通透磨砂）与黑白芝麻（极简黑白灰）三组一键切换。', variantCtrl),
+          makeRow('毛玻璃厚度', '调节侧栏、输入框、交付卡与悬浮菜单的磨砂层次。', frostCtrl),
+          makeRow('强调色', '点击色块呼出取色器，或输入任意 #RRGGBB 色值。', el('div', { className: 'mochi-cp' }, [
+            el('label', { className: 'mochi-cp-swatch', title: '点击选色' }, [swatchFill, colorInput]),
+            hexInput,
+            resetBtn
+          ])),
+          makeRow('季节特效', '适配官方节日输入框积雪高度，并自动隐藏挡手浮钮。', seasonalCtrl),
+          el('div', { className: 'k', textContent: '陪伴与 Q 弹手感' }),
+          makeRow('主页小麻糬伴侣', '在空会话主页显示随配色切换的可捏小麻糬（白桃团子 / 晴空云朵 / 黑白芝麻）。', makeSwitch('companion', '主页小麻糬伴侣')),
+          makeRow('减弱弹簧动效', '关闭悬浮动画与按压物理回弹；系统减动画时自动生效。', makeSwitch('reduceMotion', '减弱弹簧动效')),
+          el('div', { className: 'note', textContent: '三组配色均内置浅色与深色毛玻璃层级，自动跟随 Antigravity「外观」切换。' })
+        ])
       ])
+      if (!S.enabled) sec.setAttribute('data-skin-off', '1')
       panel.appendChild(sec)
     }
 
@@ -2118,22 +2163,10 @@
       }
     }
 
-    function sweepResidualPeer() {
-      if (win.__agyHarnessOs && typeof win.__agyHarnessOs.stop === 'function') {
-        try { win.__agyHarnessOs.stop() } catch (e) { /* noop */ }
-        try { delete win.__agyHarnessOs } catch (e) { win.__agyHarnessOs = undefined }
-      }
-      var peerStyle = q('style[data-plugin="agy-harness-os"]')
-      if (peerStyle) peerStyle.remove()
-      var peerChrome = doc.getElementById('hos-chrome')
-      if (peerChrome) peerChrome.remove()
-    }
-
     function ensureAll() {
       raf = 0
       mountSettingsSection()
       if (!started || !S.enabled) return
-      sweepResidualPeer()
       syncThemeAttr()
       ensureSidebarParts()
       ensureHero()
@@ -2222,6 +2255,8 @@
     function startSkin() {
       if (started || destroyed || !S.enabled) return
       if (!isAntigravityHost()) return
+      writeActiveSkinOwner(NS)
+      pausePeerSkin()
       started = true
       injectCss()
       applyAttrs()
@@ -2293,12 +2328,18 @@
           if (typeof send === 'function') send(JSON.stringify(S))
         } catch (e) { /* noop */ }
       }
-      if (!S.enabled) pauseSkinKeepSettings()
-      else if (!started) startSkin()
-      else {
-        injectCss()
-        applyAttrs()
-        ensureAll()
+      if (!S.enabled) {
+        if (readActiveSkinOwner() === NS) writeActiveSkinOwner('none')
+        pauseSkinKeepSettings()
+      } else {
+        writeActiveSkinOwner(NS)
+        pausePeerSkin()
+        if (!started) startSkin()
+        else {
+          injectCss()
+          applyAttrs()
+          ensureAll()
+        }
       }
       var sec = doc.getElementById(SETTINGS_SEC_ID)
       if (sec) syncSettingsSectionUi(sec)

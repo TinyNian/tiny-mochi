@@ -355,16 +355,24 @@ test('源码纪律：0 innerHTML、三配色 CSS 与 Pulse Shadow CSS 花括号�
   assert.ok(drgb[0] >= 220 && Math.max(...drgb) - Math.min(...drgb) <= 10, '深色黑白灰强调色必须为高亮度纯中性银白')
 })
 
-test('三配色切换（白桃奶冻 ↔ 晴空云朵 ↔ 黑白芝麻）、Pulse 停靠预警与互斥 __agyHarnessOs.stop() 清场', () => {
+test('三配色切换（白桃奶冻 ↔ 晴空云朵 ↔ 黑白芝麻）、Pulse 停靠预警与外观页双主题实时互切保留设置块', () => {
   const { win, doc, head, body, html, sentPayloads } = makeMockWindow({ isHost: true, dark: false })
   let peerStopped = 0
-  win.__agyHarnessOs = { stop: () => { peerStopped++ } }
+  let peerEnabled = true
+  win.__agyHarnessOs = {
+    getSettings: () => ({ enabled: peerEnabled }),
+    updateSettings: (patch) => {
+      if (typeof patch.enabled === 'boolean') peerEnabled = patch.enabled
+    },
+    stop: () => { peerStopped++ }
+  }
 
   const ctx = vm.createContext(win)
   vm.runInContext(clientSrc, ctx)
 
-  assert.equal(peerStopped, 1, '启动 tiny-mochi 时必须先调用 window.__agyHarnessOs.stop() 清场')
-  assert.equal(win.__agyHarnessOs, undefined)
+  assert.equal(peerStopped, 0, '不应调用 stop() 销毁对端设置块')
+  assert.ok(win.__agyHarnessOs, '对端实例引用应完整保留')
+  assert.equal(peerEnabled, false, '启用 tiny-mochi 时应自动将 __agyHarnessOs 切为 enabled=false')
   assert.ok(win.__tinyMochi)
 
   assert.equal(body.getAttribute('data-mochi-variant'), 'peach')
