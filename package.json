@@ -1,8 +1,8 @@
 {
   "name": "tiny-mochi",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": false,
-  "description": "Google Antigravity 毛玻璃双配色皮肤（Tiny Mochi）：白桃奶冻 & 晴空云朵、Q 弹物理弹簧手感、可捏小麻糬伴侣、Pulse 桥接与无损互切。",
+  "description": "Google Antigravity 毛玻璃三配色皮肤（Tiny Mochi）：白桃奶冻 / 晴空云朵 / 黑白芝麻、Q 弹物理弹簧手感、可捏小麻糬伴侣、Pulse 桥接与无损互切。",
   "license": "MIT",
   "author": "TinyNian",
   "repository": {

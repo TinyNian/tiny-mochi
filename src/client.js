@@ -1,11 +1,12 @@
 /**
- * tiny-mochi — 浏览器端主界面皮肤（白桃奶冻 & 晴空云朵双配色 · macOS 原生毛玻璃）
+ * tiny-mochi — 浏览器端主界面皮肤（白桃奶冻 / 晴空云朵 / 黑白芝麻三配色 · macOS 原生毛玻璃）
  * ----------------------------------------------------------------------------
  * 核心特性：
- *   - 双配色精修：
+ *   - 三配色精修：
  *     1) 白桃奶冻（peach）：暖调奶冻毛玻璃 + 奶油高光描边 + 白桃珊瑚点缀 + 软弹果冻物理弹簧
  *     2) 晴空云朵（cloud）：Apple 原生通透毛玻璃 + 发丝双描边 + 晴空天青点缀 + 轻快气垫物理弹簧
- *     两组均自动跟随 Antigravity 浅色 / 深色外观切换。
+ *     3) 黑白芝麻（sesame）：极简中性黑白灰毛玻璃 + 银白高光描边 + 炭墨/亮银双态点缀 + 利落软弹弹簧
+ *     三组均自动跟随 Antigravity 浅色 / 深色外观切换。
  *   - 物理手感：内置零依赖二阶阻尼弹簧委托引擎，按钮、会话行、胶囊、交付卡与主页伴侣均具
  *     按压微扁蓄力与过冲回弹手感（系统或设置开启减弱动效时自动静默）。
  *   - 宿主红线：零外部依赖、严守 0 innerHTML（兼容 Trusted Types）、仅注入 Antigravity 主工作台、
@@ -44,7 +45,7 @@
   'use strict'
 
   var NS = 'tiny-mochi'
-  var VERSION = '0.2.1'
+  var VERSION = '0.2.2'
   var STORAGE_KEY = NS + ':settings.v1'
   var CSS_ID = NS + '/main.css'
   var PULSE_STYLE_ID = 'mochi-pulse-skin'
@@ -56,7 +57,7 @@
   var DEFAULT_FROST = 'medium'
   var DEFAULT_SEASONAL = 'color'
 
-  var VALID_VARIANT = { peach: 1, cloud: 1 }
+  var VALID_VARIANT = { peach: 1, cloud: 1, sesame: 1 }
   var VALID_FROST = { soft: 1, medium: 1, deep: 1 }
   var VALID_SEASONAL = { color: 1, mono: 1, off: 1 }
 
@@ -72,12 +73,14 @@
 
   var VARIANT_ACCENTS = {
     peach: '#ff7e6b',
-    cloud: '#318eff'
+    cloud: '#318eff',
+    sesame: '#222226'
   }
 
   var VARIANT_SPRING = {
     peach: { stiffness: 300, damping: 14, mass: 1.05 },
-    cloud: { stiffness: 460, damping: 24, mass: 0.90 }
+    cloud: { stiffness: 460, damping: 24, mass: 0.90 },
+    sesame: { stiffness: 380, damping: 19, mass: 0.96 }
   }
 
   var VARIANT_META = {
@@ -90,6 +93,11 @@
       subtitle: '晴空云朵氛围 · macOS 原生 Sequoia 通透磨砂',
       artKicker: 'QUICK LOOK',
       quips: ['咻~ 轻飘飘', '准备就绪！', '空气感满满', '干脆利落！']
+    },
+    sesame: {
+      subtitle: '黑白芝麻氛围 · 极简中性黑白灰毛玻璃',
+      artKicker: 'MONO FOLIO',
+      quips: ['嗒哒~ 很利落', '黑白配刚刚好', '安静专注中…', '软弹又不花哨']
     }
   }
 
@@ -141,6 +149,42 @@
     var clean = normalizeAccentHex(hex) || DEFAULT_ACCENT
     var rgb = hexToRgb(clean)
     var lum = relLuminance(rgb)
+    var chroma = Math.max(rgb[0], rgb[1], rgb[2]) - Math.min(rgb[0], rgb[1], rgb[2])
+
+    /* 中性黑白灰强调色走纯净灰度派生：不混入暖桃底色，深色态自动反转为高对比银白 */
+    if (chroma <= 16) {
+      var lightGrayRgb = lum > 0.72 ? [56, 56, 62] : rgb
+      var lightGrayLum = relLuminance(lightGrayRgb)
+      var lightGrayAccent = rgbToHex(lightGrayRgb[0], lightGrayRgb[1], lightGrayRgb[2])
+      var lightGrayAccent2Rgb = mixRgb(lightGrayRgb, [132, 132, 140], 0.28)
+      var lightGrayAccent2 = rgbToHex(lightGrayAccent2Rgb[0], lightGrayAccent2Rgb[1], lightGrayAccent2Rgb[2])
+      var lightGraySendInk = lightGrayLum > 0.50 ? '#171719' : '#ffffff'
+      var lightGrayInkRgb = lightGrayLum > 0.24 ? mixRgb(lightGrayRgb, [24, 24, 28], 0.50) : lightGrayRgb
+      var lightGrayInk = rgbToHex(lightGrayInkRgb[0], lightGrayInkRgb[1], lightGrayInkRgb[2])
+
+      var darkGrayRgb = lum < 0.16 ? [234, 234, 238] : (lum < 0.52 ? mixRgb(rgb, [242, 242, 246], 0.62) : rgb)
+      var darkGrayLum = relLuminance(darkGrayRgb)
+      var darkGrayAccent = rgbToHex(darkGrayRgb[0], darkGrayRgb[1], darkGrayRgb[2])
+      var darkGrayAccent2Rgb = mixRgb(darkGrayRgb, [186, 186, 194], 0.30)
+      var darkGrayAccent2 = rgbToHex(darkGrayAccent2Rgb[0], darkGrayAccent2Rgb[1], darkGrayAccent2Rgb[2])
+      var darkGraySendInk = darkGrayLum > 0.45 ? '#141416' : '#ffffff'
+      var darkGrayInkRgb = mixRgb(darkGrayRgb, [250, 250, 252], 0.35)
+      var darkGrayInk = rgbToHex(darkGrayInkRgb[0], darkGrayInkRgb[1], darkGrayInkRgb[2])
+
+      return {
+        hex: clean,
+        rgb: lightGrayRgb.map(function (v) { return Math.round(v) }).join(','),
+        darkRgb: darkGrayRgb.map(function (v) { return Math.round(v) }).join(','),
+        lightAccent: lightGrayAccent,
+        lightAccent2: lightGrayAccent2,
+        lightAccentInk: lightGrayInk,
+        lightSendInk: lightGraySendInk,
+        darkAccent: darkGrayAccent,
+        darkAccent2: darkGrayAccent2,
+        darkAccentInk: darkGrayInk,
+        darkSendInk: darkGraySendInk
+      }
+    }
 
     var lightRgb = lum > 0.86 ? mixRgb(rgb, [60, 42, 38], 0.28) : rgb
     var lightLum = relLuminance(lightRgb)
@@ -214,6 +258,45 @@
   }
 
   function getVariantTokens(variant) {
+    if (variant === 'sesame') {
+      /* 黑白芝麻（sesame）：极简中性黑白灰毛玻璃 */
+      return {
+        lightBg: '#f0f0f2',
+        lightGrad: 'radial-gradient(circle at 12% 10%, rgba(255,255,255,.96), transparent 48%), radial-gradient(circle at 88% 86%, rgba(212,214,220,.76), transparent 52%), radial-gradient(circle at 50% 42%, rgba(247,247,249,.94), transparent 58%), #ececef',
+        lightSidebar: 'rgba(246, 246, 248, 0.70)',
+        lightCard: 'rgba(255, 255, 255, 0.78)',
+        lightElev: 'rgba(255, 255, 255, 0.92)',
+        lightBubble: 'rgba(232, 233, 237, 0.86)',
+        lightInk: '#17171a',
+        lightInkSoft: '#45454b',
+        lightMuted: '#75757e',
+        lightHair: 'rgba(20, 20, 24, 0.09)',
+        lightHairStrong: 'rgba(20, 20, 24, 0.18)',
+        lightRim: 'rgba(255, 255, 255, 0.94)',
+        lightSpec: '0 0 0 1px rgba(18,18,22,.07),inset 0 1.5px 0 rgba(255,255,255,.98),0 10px 28px rgba(18,18,22,.075)',
+        lightShadow: '0 24px 64px rgba(18,18,22,.14)',
+        lightPulseShadow: 'inset 0 1.5px 0 rgba(255,255,255,.96),0 18px 44px rgba(18,18,22,.14)',
+        lightScrim: 'rgba(20,20,24,.26)',
+        darkBg: '#101012',
+        darkGrad: 'radial-gradient(circle at 12% 10%, rgba(72,72,80,.56), transparent 52%), radial-gradient(circle at 88% 86%, rgba(48,48,54,.52), transparent 52%), #0e0e10',
+        darkSidebar: 'rgba(24, 24, 27, 0.74)',
+        darkCard: 'rgba(34, 34, 38, 0.74)',
+        darkElev: 'rgba(46, 46, 52, 0.88)',
+        darkBubble: 'rgba(54, 54, 60, 0.84)',
+        darkInk: '#f5f5f7',
+        darkInkSoft: '#c8c8cf',
+        darkMuted: '#8a8a93',
+        darkHair: 'rgba(255, 255, 255, 0.11)',
+        darkHairStrong: 'rgba(255, 255, 255, 0.22)',
+        darkRim: 'rgba(255, 255, 255, 0.20)',
+        darkSpec: '0 0 0 1px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.20),0 14px 36px rgba(0,0,0,.52)',
+        darkPulseShadow: 'inset 0 1px 0 rgba(255,255,255,.18),0 20px 52px rgba(0,0,0,.54)',
+        radiusCard: '22px',
+        radiusBubble: '21px',
+        sat: '132%',
+        blurBonus: 2
+      }
+    }
     if (variant === 'cloud') {
       return {
         lightBg: '#eaf4fd',
@@ -229,6 +312,9 @@
         lightHairStrong: 'rgba(24, 42, 72, 0.18)',
         lightRim: 'rgba(255, 255, 255, 0.88)',
         lightSpec: '0 0 0 1px rgba(24,42,72,.06),inset 0 1.5px 0 rgba(255,255,255,.96),0 10px 28px rgba(24,58,108,.085)',
+        lightShadow: '0 24px 64px rgba(24,58,108,.14)',
+        lightPulseShadow: 'inset 0 1.5px 0 rgba(255,255,255,.94),0 18px 44px rgba(24,58,108,.14)',
+        lightScrim: 'rgba(24,42,72,.24)',
         darkBg: '#0e1522',
         darkGrad: 'radial-gradient(circle at 12% 10%, rgba(28,62,102,.76), transparent 52%), radial-gradient(circle at 88% 86%, rgba(20,66,76,.64), transparent 52%), #0d1420',
         darkSidebar: 'rgba(23, 33, 49, 0.68)',
@@ -242,6 +328,7 @@
         darkHairStrong: 'rgba(218, 236, 255, 0.22)',
         darkRim: 'rgba(255, 255, 255, 0.19)',
         darkSpec: '0 0 0 1px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.19),0 14px 36px rgba(0,0,0,.46)',
+        darkPulseShadow: 'inset 0 1px 0 rgba(218,236,255,.17),0 20px 52px rgba(0,0,0,.48)',
         radiusCard: '20px',
         radiusBubble: '20px',
         sat: '196%',
@@ -263,6 +350,9 @@
       lightHairStrong: 'rgba(84, 52, 44, 0.19)',
       lightRim: 'rgba(255, 255, 255, 0.90)',
       lightSpec: '0 0 0 1px rgba(96,52,40,.06),inset 0 1.5px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(255,190,170,.16),0 10px 28px rgba(108,56,42,.085)',
+      lightShadow: '0 24px 64px rgba(96,52,40,.14)',
+      lightPulseShadow: 'inset 0 1.5px 0 rgba(255,255,255,.94),0 18px 44px rgba(96,52,40,.14)',
+      lightScrim: 'rgba(60,42,38,.24)',
       darkBg: '#191312',
       darkGrad: 'radial-gradient(circle at 12% 10%, rgba(88,48,40,.78), transparent 52%), radial-gradient(circle at 88% 86%, rgba(78,40,54,.68), transparent 52%), #181211',
       darkSidebar: 'rgba(42, 31, 29, 0.72)',
@@ -276,6 +366,7 @@
       darkHairStrong: 'rgba(255, 232, 224, 0.22)',
       darkRim: 'rgba(255, 240, 235, 0.19)',
       darkSpec: '0 0 0 1px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,235,228,.19),0 14px 36px rgba(0,0,0,.44)',
+      darkPulseShadow: 'inset 0 1px 0 rgba(255,235,228,.17),0 20px 52px rgba(0,0,0,.48)',
       radiusCard: '24px',
       radiusBubble: '22px',
       sat: '176%',
@@ -285,7 +376,7 @@
 
   function getBlurPx(frost, variant) {
     var base = frost === 'soft' ? 18 : (frost === 'deep' ? 36 : 28)
-    var bonus = variant === 'cloud' ? 6 : 0
+    var bonus = variant === 'cloud' ? 6 : (variant === 'sesame' ? 2 : 0)
     return base + bonus
   }
 
@@ -326,7 +417,7 @@
       '--mochi-blur:' + blurPx + 'px;--mochi-sat:' + vt.sat + ';',
       '--mochi-r-card:' + vt.radiusCard + ';--mochi-r-bubble:' + vt.radiusBubble + ';',
       '--mochi-spec:' + vt.lightSpec + ';',
-      '--mochi-shadow:0 24px 64px rgba(96,52,40,.14);',
+      '--mochi-shadow:' + vt.lightShadow + ';',
       '--mochi-spring:' + SPRING_BOUNCE + ';--mochi-spring-soft:' + SPRING_SOFT + ';',
       '--mochi-zh:"SF Pro Rounded","SF Pro Text","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,-apple-system,sans-serif;',
       '--mochi-mono:"SF Mono","JetBrains Mono","Menlo",ui-monospace,monospace;',
@@ -339,7 +430,7 @@
       '--muted:rgba(var(--mochi-accent-rgb),.08)!important;--muted-foreground:var(--mochi-muted)!important;--placeholder:var(--mochi-muted)!important;',
       '--primary:var(--mochi-accent)!important;--primary-foreground:var(--mochi-send-ink)!important;--link:var(--mochi-accent-ink)!important;',
       '--sash-line:var(--mochi-hair)!important;--sash-glow:var(--mochi-accent)!important;',
-      '--home-glow:transparent!important;--scrim:rgba(60,42,38,.24)!important;',
+      '--home-glow:transparent!important;--scrim:' + vt.lightScrim + '!important;',
       '--onyx-frame:transparent!important;--onyx-well:var(--mochi-card)!important;--onyx-raised:var(--mochi-elev)!important;',
       '--onyx-selected:var(--mochi-elev)!important;--onyx-key:var(--mochi-card)!important;--shell-canvas:transparent!important;--card-edge:var(--mochi-hair)!important;',
       '--focus-ring-color:rgba(var(--mochi-accent-rgb),.34)!important;--bg-selection:rgba(var(--mochi-accent-rgb),.18)!important;',
@@ -382,13 +473,17 @@
       CV + ' div.pointer-events-none[class*="bottom-0"]{display:none!important;background:none!important;opacity:0!important}',
       CV + ' > div:last-child:not(.surface-composer-card):not([data-testid*="holiday-"]):not([data-testid*="seasonal-"]):not([data-testid*="festive-"]),' +
       CV + ' > div:last-child > div:not(.surface-composer-card):not([data-testid*="holiday-"]):not([data-testid*="seasonal-"]):not([data-testid*="festive-"]){background:transparent!important;background-image:none!important;box-shadow:none!important}',
-      /* 顶部柔光底景层（确保毛玻璃控件始终透出白桃霞光） */
+      /* 顶部柔光底景层（确保毛玻璃控件始终透出柔和景深；黑白芝麻走纯净纯白与银灰光雾） */
       '#mochi-chrome{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}',
       '#mochi-chrome .mochi-glow{position:absolute;border-radius:999px;filter:blur(76px);opacity:.44;transition:opacity 400ms ease}',
       '#mochi-chrome .mochi-glow.g1{width:50vw;height:50vw;top:-18vw;right:-10vw;background:radial-gradient(circle,var(--mochi-accent-2) 0%,transparent 72%)}',
       '#mochi-chrome .mochi-glow.g2{width:46vw;height:46vw;bottom:-18vw;left:10vw;opacity:.30;background:radial-gradient(circle,var(--mochi-accent) 0%,transparent 72%)}',
       D + ' #mochi-chrome .mochi-glow{opacity:.22}',
-      D + ' #mochi-chrome .mochi-glow.g2{opacity:.16}'
+      D + ' #mochi-chrome .mochi-glow.g2{opacity:.16}',
+      B + '[data-mochi-variant="sesame"] #mochi-chrome .mochi-glow.g1{opacity:.78;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,transparent 72%)}',
+      B + '[data-mochi-variant="sesame"] #mochi-chrome .mochi-glow.g2{opacity:.26;background:radial-gradient(circle,rgba(168,170,178,.58) 0%,transparent 72%)}',
+      D + '[data-mochi-variant="sesame"] #mochi-chrome .mochi-glow.g1{opacity:.18;background:radial-gradient(circle,rgba(255,255,255,.42) 0%,transparent 72%)}',
+      D + '[data-mochi-variant="sesame"] #mochi-chrome .mochi-glow.g2{opacity:.14;background:radial-gradient(circle,rgba(156,158,168,.38) 0%,transparent 72%)}'
     ]
 
     /* ── 3. 左侧栏 Vibrancy 磨砂、分栏热区保护与底部 Pulse 状态卡 ──── */
@@ -533,9 +628,9 @@
       CV + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){position:relative!important;isolation:isolate!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:0!important;margin:14px 0!important;padding:18px 20px 18px 20px!important;border-radius:var(--mochi-r-card)!important;border:1px solid var(--mochi-rim)!important;background:rgba(var(--mochi-accent-rgb),.09)!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat))!important;-webkit-backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat))!important;text-align:left!important;cursor:pointer!important}',
       CV_CLOUD + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){background:var(--mochi-elev)!important;padding:15px 18px 16px!important}',
       CV + ' [data-mochi-artifact-box="1"] > :not(.mochi-art-frame){position:relative!important;z-index:1!important}',
-      CV + ' .mochi-art-frame{position:absolute!important;inset:6px!important;border-radius:calc(var(--mochi-r-card) - 6px)!important;background:var(--mochi-elev)!important;border:1px solid var(--mochi-rim)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.88),0 4px 14px rgba(96,52,40,.06)!important;pointer-events:none!important;z-index:0!important}',
+      CV + ' .mochi-art-frame{position:absolute!important;inset:6px!important;border-radius:calc(var(--mochi-r-card) - 6px)!important;background:var(--mochi-elev)!important;border:1px solid var(--mochi-rim)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.88),0 4px 14px rgba(18,18,22,.06)!important;pointer-events:none!important;z-index:0!important}',
       CV_CLOUD + ' .mochi-art-frame{display:none!important}',
-      D + ' .mochi-art-frame{box-shadow:inset 0 1px 0 rgba(255,230,220,.16),0 6px 16px rgba(0,0,0,.28)!important}',
+      D + ' .mochi-art-frame{box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 6px 16px rgba(0,0,0,.30)!important}',
       CV + ' .mochi-art-eyebrow{order:-10!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important;margin:0 0 8px 0!important;pointer-events:none!important;user-select:none!important}',
       CV + ' .mochi-art-eyebrow-l{display:inline-flex;align-items:center;gap:7px}',
       CV + ' .mochi-art-dots{display:none;align-items:center;gap:4px}',
@@ -606,9 +701,9 @@
       '#' + SETTINGS_SEC_ID + ' .row b{display:block;font-size:13px;font-weight:600;color:var(--mochi-ink)}',
       '#' + SETTINGS_SEC_ID + ' .row small{display:block;font-size:11.5px;color:var(--mochi-muted);margin-top:2px;line-height:1.5}',
       '#' + SETTINGS_SEC_ID + ' .sw{width:42px;height:24px;border-radius:999px;border:0;background:var(--mochi-hair-strong);position:relative;cursor:pointer;flex-shrink:0;transition:background-color 220ms ease}',
-      '#' + SETTINGS_SEC_ID + ' .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:999px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform 320ms var(--mochi-spring)}',
+      '#' + SETTINGS_SEC_ID + ' .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:999px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform 320ms var(--mochi-spring),background-color 180ms ease}',
       '#' + SETTINGS_SEC_ID + ' .sw[aria-checked="true"]{background:var(--mochi-accent)}',
-      '#' + SETTINGS_SEC_ID + ' .sw[aria-checked="true"]::after{transform:translateX(18px)}',
+      '#' + SETTINGS_SEC_ID + ' .sw[aria-checked="true"]::after{transform:translateX(18px);background:var(--mochi-send-ink)}',
       '#' + SETTINGS_SEC_ID + ' .mochi-seg{display:inline-flex;gap:3px;padding:3px;border-radius:12px;background:rgba(var(--mochi-accent-rgb),.08);border:1px solid var(--mochi-hair);flex-shrink:0}',
       '#' + SETTINGS_SEC_ID + ' .mochi-seg button{border:0;background:transparent;color:var(--mochi-muted);padding:4px 11px;border-radius:9px;font-size:12px;white-space:nowrap;cursor:pointer;transition:background-color 180ms ease,color 180ms ease}',
       '#' + SETTINGS_SEC_ID + ' .mochi-seg button[aria-checked="true"]{background:var(--mochi-elev);color:var(--mochi-ink);box-shadow:0 2px 6px rgba(0,0,0,.08);font-weight:600}',
@@ -649,7 +744,7 @@
           '--pulse-border:' + vt.darkRim + '!important;--pulse-separator:' + vt.darkHair + '!important;',
           '--pulse-accent:' + acc + '!important;--pulse-quota-accent:' + acc + '!important;--pulse-context-accent:' + acc + '!important;',
           '--mochi-p-accent-ink:' + accInk + ';--mochi-p-send-ink:' + sendInk + ';',
-          '--mochi-p-shadow:inset 0 1px 0 rgba(255,235,228,.17),0 20px 52px rgba(0,0,0,.48);'
+          '--mochi-p-shadow:' + vt.darkPulseShadow + ';'
         ].join('')
       : [
           '--pulse-scheme:light!important;',
@@ -659,7 +754,7 @@
           '--pulse-border:' + vt.lightRim + '!important;--pulse-separator:' + vt.lightHair + '!important;',
           '--pulse-accent:' + acc + '!important;--pulse-quota-accent:' + acc + '!important;--pulse-context-accent:' + acc + '!important;',
           '--mochi-p-accent-ink:' + accInk + ';--mochi-p-send-ink:' + sendInk + ';',
-          '--mochi-p-shadow:inset 0 1.5px 0 rgba(255,255,255,.94),0 18px 44px rgba(96,52,40,.14);'
+          '--mochi-p-shadow:' + vt.lightPulseShadow + ';'
         ].join('')
 
     return [
@@ -1219,7 +1314,36 @@
       var uid = 'mc-' + id
       var svg = svgEl('svg', { viewBox: '0 0 110 100', 'aria-hidden': 'true' })
       var defs = svgEl('defs')
-      if (id === 'cloud') {
+      if (id === 'sesame') {
+        /* 03 黑白芝麻小团子（纯黑白灰配色：软糯白米团 + 炭黑圆耳 + 芝麻碎点） */
+        defs.appendChild(svgEl('radialGradient', { id: uid, cx: '0.42', cy: '0.30', r: '0.70' }, [
+          svgEl('stop', { offset: '0', 'stop-color': '#ffffff' }),
+          svgEl('stop', { offset: '0.72', 'stop-color': '#f3f3f6' }),
+          svgEl('stop', { offset: '1', 'stop-color': '#d7d8de' })
+        ]))
+        svg.appendChild(defs)
+        svg.appendChild(svgEl('ellipse', { cx: '55', cy: '86', rx: '33', ry: '6', fill: '#18181b', opacity: '0.16' }))
+        /* 炭黑小圆耳 */
+        svg.appendChild(svgEl('circle', { cx: '32', cy: '31', r: '11.5', fill: '#222226', stroke: '#ffffff', 'stroke-width': '1.8' }))
+        svg.appendChild(svgEl('circle', { cx: '78', cy: '31', r: '11.5', fill: '#222226', stroke: '#ffffff', 'stroke-width': '1.8' }))
+        svg.appendChild(svgEl('circle', { cx: '32', cy: '31', r: '5', fill: '#52525b', opacity: '0.45' }))
+        svg.appendChild(svgEl('circle', { cx: '78', cy: '31', r: '5', fill: '#52525b', opacity: '0.45' }))
+        /* Q 弹大福主体 */
+        svg.appendChild(svgEl('path', { d: 'M19 63 C19 36 35 23 55 23 C75 23 91 36 91 63 C91 79 77 85 55 85 C33 85 19 79 19 63 Z', fill: 'url(#' + uid + ')', stroke: '#ffffff', 'stroke-width': '2' }))
+        svg.appendChild(svgEl('path', { d: 'M34 36 C42 29 52 27 63 29', stroke: '#ffffff', 'stroke-width': '3.5', 'stroke-linecap': 'round', opacity: '0.92', fill: 'none' }))
+        /* 额头三颗细腻黑芝麻碎点 */
+        svg.appendChild(svgEl('ellipse', { cx: '49', cy: '38', rx: '1.6', ry: '2.4', transform: 'rotate(-16 49 38)', fill: '#3f3f46', opacity: '0.78' }))
+        svg.appendChild(svgEl('ellipse', { cx: '55', cy: '35', rx: '1.5', ry: '2.3', fill: '#27272a', opacity: '0.84' }))
+        svg.appendChild(svgEl('ellipse', { cx: '61', cy: '38', rx: '1.6', ry: '2.4', transform: 'rotate(16 61 38)', fill: '#3f3f46', opacity: '0.78' }))
+        /* 眼睛、高光、中性灰腮红与微笑 */
+        svg.appendChild(svgEl('circle', { cx: '43', cy: '56', r: '3.2', fill: '#18181b' }))
+        svg.appendChild(svgEl('circle', { cx: '67', cy: '56', r: '3.2', fill: '#18181b' }))
+        svg.appendChild(svgEl('circle', { cx: '41.8', cy: '54.7', r: '1.1', fill: '#ffffff' }))
+        svg.appendChild(svgEl('circle', { cx: '65.8', cy: '54.7', r: '1.1', fill: '#ffffff' }))
+        svg.appendChild(svgEl('ellipse', { cx: '35', cy: '63', rx: '5.5', ry: '2.8', fill: '#71717a', opacity: '0.28' }))
+        svg.appendChild(svgEl('ellipse', { cx: '75', cy: '63', rx: '5.5', ry: '2.8', fill: '#71717a', opacity: '0.28' }))
+        svg.appendChild(svgEl('path', { d: 'M51 60 Q55 64 59 60', stroke: '#18181b', 'stroke-width': '2.2', 'stroke-linecap': 'round', fill: 'none' }))
+      } else if (id === 'cloud') {
         defs.appendChild(svgEl('linearGradient', { id: uid, x1: '0', y1: '0', x2: '0', y2: '1' }, [
           svgEl('stop', { offset: '0', 'stop-color': '#ffffff' }),
           svgEl('stop', { offset: '1', 'stop-color': '#dceeff' })
@@ -1831,7 +1955,8 @@
 
       var variantCtrl = el('div', { className: 'mochi-seg', role: 'radiogroup', 'aria-label': '配色方案' }, [
         ['peach', '白桃奶冻'],
-        ['cloud', '晴空云朵']
+        ['cloud', '晴空云朵'],
+        ['sesame', '黑白芝麻']
       ].map(function (pair) {
         return el('button', {
           type: 'button',
@@ -1927,7 +2052,7 @@
         ]),
         el('div', { className: 'k', textContent: '皮肤与毛玻璃' }),
         makeRow('启用 Tiny Mochi', '关掉后立即恢复 Antigravity 原生界面，无需重启。', makeSwitch('enabled', '启用 Tiny Mochi')),
-        makeRow('配色方案', '白桃奶冻（暖调果冻软弹）与晴空云朵（原生空气感通透磨砂）两组配色一键切换。', variantCtrl),
+        makeRow('配色方案', '白桃奶冻（暖调软弹）、晴空云朵（通透磨砂）与黑白芝麻（极简黑白灰）三组一键切换。', variantCtrl),
         makeRow('毛玻璃厚度', '调节侧栏、输入框、交付卡与悬浮菜单的磨砂层次。', frostCtrl),
         makeRow('强调色', '点击色块呼出取色器，或输入任意 #RRGGBB 色值。', el('div', { className: 'mochi-cp' }, [
           el('label', { className: 'mochi-cp-swatch', title: '点击选色' }, [swatchFill, colorInput]),
@@ -1936,9 +2061,9 @@
         ])),
         makeRow('季节特效', '适配官方节日输入框积雪高度，并自动隐藏挡手浮钮。', seasonalCtrl),
         el('div', { className: 'k', textContent: '陪伴与 Q 弹手感' }),
-        makeRow('主页小麻糬伴侣', '在空会话主页显示随配色切换的可捏小麻糬（白桃团子 / 晴空云朵）。', makeSwitch('companion', '主页小麻糬伴侣')),
+        makeRow('主页小麻糬伴侣', '在空会话主页显示随配色切换的可捏小麻糬（白桃团子 / 晴空云朵 / 黑白芝麻）。', makeSwitch('companion', '主页小麻糬伴侣')),
         makeRow('减弱弹簧动效', '关闭悬浮动画与按压物理回弹；系统减动画时自动生效。', makeSwitch('reduceMotion', '减弱弹簧动效')),
-        el('div', { className: 'note', textContent: '两组配色均内置浅色与深色毛玻璃层级，自动跟随 Antigravity「外观」切换。' })
+        el('div', { className: 'note', textContent: '三组配色均内置浅色与深色毛玻璃层级，自动跟随 Antigravity「外观」切换。' })
       ])
       panel.appendChild(sec)
     }

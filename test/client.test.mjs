@@ -308,13 +308,14 @@ function makeMockWindow({ isHost = true, dark = false, platform = 'MacIntel' } =
   return { win, doc, head, body, html, sentPayloads }
 }
 
-test('源码纪律：0 innerHTML、双配色 CSS 与 Pulse Shadow CSS 花括号严格配平', () => {
+test('源码纪律：0 innerHTML、三配色 CSS 与 Pulse Shadow CSS 花括号严格配平', () => {
   const codeOnly = clientSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
   assert.equal(/\b(innerHTML|outerHTML|insertAdjacentHTML)\b/.test(codeOnly), false, '运行期代码严禁使用 innerHTML')
 
-  for (const variant of ['peach', 'cloud']) {
+  const accentMap = { peach: '#ff7e6b', cloud: '#318eff', sesame: '#222226' }
+  for (const variant of ['peach', 'cloud', 'sesame']) {
     for (const frost of ['soft', 'medium', 'deep']) {
-      const css = clientMod.buildCssText({ enabled: true, variant, frost, accent: variant === 'cloud' ? '#318eff' : '#ff7e6b' })
+      const css = clientMod.buildCssText({ enabled: true, variant, frost, accent: accentMap[variant] })
       let braces = 0
       for (const ch of css) {
         if (ch === '{') braces++
@@ -332,7 +333,7 @@ test('源码纪律：0 innerHTML、双配色 CSS 与 Pulse Shadow CSS 花括号�
     }
 
     for (const isDark of [false, true]) {
-      const pCss = clientMod.buildPulseShadowCss({ enabled: true, variant, accent: '#ff7e6b' }, isDark)
+      const pCss = clientMod.buildPulseShadowCss({ enabled: true, variant, accent: accentMap[variant] }, isDark)
       let pBraces = 0
       for (const ch of pCss) {
         if (ch === '{') pBraces++
@@ -345,9 +346,16 @@ test('源码纪律：0 innerHTML、双配色 CSS 与 Pulse Shadow CSS 花括号�
       assert.ok(pCss.includes(':host([data-mochi-pulse-docked="1"][data-layout="blocked"]){visibility:visible!important}'), '停靠态必须覆盖 Pulse 原生 data-layout=blocked 隐身规则')
     }
   }
+
+  /* 中性黑白灰派生色板校验：浅色炭黑配白字、深色自动反转为银白配深字，绝不混入暖红偏色 */
+  const monoPal = clientMod.deriveAccentPalette('#222226')
+  assert.equal(monoPal.lightSendInk, '#ffffff')
+  assert.equal(monoPal.darkSendInk, '#141416')
+  const drgb = monoPal.darkRgb.split(',').map(Number)
+  assert.ok(drgb[0] >= 220 && Math.max(...drgb) - Math.min(...drgb) <= 10, '深色黑白灰强调色必须为高亮度纯中性银白')
 })
 
-test('双配色切换（白桃奶冻 ↔ 晴空云朵）、Pulse 停靠预警与互斥 __agyHarnessOs.stop() 清场', () => {
+test('三配色切换（白桃奶冻 ↔ 晴空云朵 ↔ 黑白芝麻）、Pulse 停靠预警与互斥 __agyHarnessOs.stop() 清场', () => {
   const { win, doc, head, body, html, sentPayloads } = makeMockWindow({ isHost: true, dark: false })
   let peerStopped = 0
   win.__agyHarnessOs = { stop: () => { peerStopped++ } }
@@ -380,16 +388,25 @@ test('双配色切换（白桃奶冻 ↔ 晴空云朵）、Pulse 停靠预警与
   assert.equal(pulseHost.getAttribute('data-layout'), 'ready', '点击左下角 Pulse 胶囊应自动解除 blocked 布局锁')
   assert.equal(pulseHost.shadowRoot.querySelector('[data-card="quota"]').getAttribute('aria-expanded'), 'true', '点击应真正展开对应 Pulse 详情卡')
 
-  /* 切换至晴空云朵配色：应同步切换强调色与伴侣标记 */
+  /* 切换至晴空云朵与黑白芝麻配色：应同步切换强调色与伴侣标记 */
   const cloudBtn = doc.querySelector('button[data-mochi-variant-opt="cloud"]')
+  const sesameBtn = doc.querySelector('button[data-mochi-variant-opt="sesame"]')
   assert.ok(cloudBtn, '设置分节应渲染晴空云朵选项')
-  assert.equal(doc.querySelectorAll('button[data-mochi-variant-opt]').length, 2, '应精简为白桃奶冻与晴空云朵两组配色')
+  assert.ok(sesameBtn, '设置分节应渲染黑白芝麻选项')
+  assert.equal(doc.querySelectorAll('button[data-mochi-variant-opt]').length, 3, '应渲染白桃奶冻、晴空云朵与黑白芝麻三组配色')
   cloudBtn.click()
   assert.equal(win.__tinyMochi.getSettings().variant, 'cloud')
   assert.equal(win.__tinyMochi.getSettings().accent, '#318eff')
   assert.equal(body.getAttribute('data-mochi-variant'), 'cloud')
   assert.equal(doc.querySelector('.mochi-companion').getAttribute('data-mochi-comp-var'), 'cloud')
   assert.equal(sentPayloads.at(-1).variant, 'cloud')
+
+  sesameBtn.click()
+  assert.equal(win.__tinyMochi.getSettings().variant, 'sesame')
+  assert.equal(win.__tinyMochi.getSettings().accent, '#222226')
+  assert.equal(body.getAttribute('data-mochi-variant'), 'sesame')
+  assert.equal(doc.querySelector('.mochi-companion').getAttribute('data-mochi-comp-var'), 'sesame')
+  assert.equal(sentPayloads.at(-1).variant, 'sesame')
 
   /* 彻底卸载无残留 */
   win.__tinyMochi.stop()

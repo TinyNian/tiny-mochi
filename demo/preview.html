@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tiny Mochi · 真实源码预览（白桃奶冻 & 晴空云朵）</title>
+<title>Tiny Mochi · 真实源码预览（白桃奶冻 / 晴空云朵 / 黑白芝麻）</title>
 <style>
   /* 最小宿主布局骨架：1:1 模拟 Antigravity 原生 DOM，视觉与物理弹簧全部由 ../src/client.js 实时接管 */
   *, *::before, *::after { box-sizing: border-box; }
@@ -338,7 +338,7 @@
         <small>IDLE</small>
       </div>
       <div class="agy-sidebar-row" data-testid="conversation-row-sidebar" data-view="conv">
-        <span>双配色毛玻璃与交付卡</span>
+        <span>三配色毛玻璃与交付卡</span>
         <small><span class="demo-state-dot" data-agent-state-dot="1"></span>3m</small>
       </div>
 
@@ -364,6 +364,7 @@
       <div class="demo-topbar-group">
         <button type="button" class="demo-top-btn" id="btn-peach" data-active="1">白桃奶冻</button>
         <button type="button" class="demo-top-btn" id="btn-cloud" data-active="0">晴空云朵</button>
+        <button type="button" class="demo-top-btn" id="btn-sesame" data-active="0">黑白芝麻</button>
         <button type="button" class="demo-top-btn" id="btn-theme" data-active="0">浅 / 深色</button>
         <button type="button" class="demo-top-btn" id="btn-aux" data-active="0">右侧栏</button>
         <button type="button" class="demo-top-btn" id="btn-settings-top" data-active="0">设置弹窗</button>
@@ -401,13 +402,13 @@
         <div class="demo-conv-inner">
           <div class="agy-user-bubble-frame" data-testid="user-input-step">
             <div class="agy-user-bubble" data-testid="user-message-bubble">
-              白桃奶冻和晴空云朵都很喜欢，正式版 <code>src/client.js</code> 做成这两组配色，一键可切浅暗双态！
+              白桃奶冻、晴空云朵和黑白芝麻都很喜欢，正式版 <code>src/client.js</code> 做成这三组配色，一键可切浅暗双态！
             </div>
           </div>
 
           <div class="demo-step-block">
             <button type="button" class="demo-disclosure" data-testid="thinking-collapsible-trigger" id="btn-fold-think">
-              <span>思考链路 · 宿主变量、双配色毛玻璃层级与物理弹簧核对 (1.2s)</span>
+              <span>思考链路 · 宿主变量、三配色毛玻璃层级与物理弹簧核对 (1.2s)</span>
               <span>▾</span>
             </button>
             <div class="demo-thought-body" id="thought-body">
@@ -416,7 +417,7 @@
           </div>
 
           <div class="mochi-prose" data-testid="planner-response-text">
-            <p>已将白桃奶冻与晴空云朵两组配色铺进真实皮肤核心，以下是多介质文件胶囊实渲染：</p>
+            <p>已将白桃奶冻、晴空云朵与黑白芝麻三组配色铺进真实皮肤核心，以下是多介质文件胶囊实渲染：</p>
             <p>
               <a class="inline-pill" href="file:///out/mochi_demo.mp4">mochi_demo.mp4</a>
               <a class="inline-pill" href="file:///out/pop_fx.wav">pop_fx.wav</a>
@@ -428,8 +429,8 @@
             <!-- 1:1 还原真机 <button class="bg-card"> 包裹结构 -->
             <div data-testid="bubble-artifact-card">
               <button type="button" class="w-full bg-card text-center">
-                <span class="inline-pill">Tiny Mochi · 白桃奶冻 &amp; 晴空云朵双配色验收单</span>
-                <div>白桃奶冻采用双层奶油软垫盒装，切换至晴空云朵时自动变为单层高通透 macOS Quick Look 玻璃窗并亮起三色小圆点。</div>
+                <span class="inline-pill">Tiny Mochi · 白桃奶冻 / 晴空云朵 / 黑白芝麻三配色验收单</span>
+                <div>白桃奶冻与黑白芝麻采用双层磨砂盒装，切换至晴空云朵时自动变为单层高通透 macOS Quick Look 玻璃窗并亮起三色小圆点。</div>
               </button>
             </div>
 
@@ -449,12 +450,12 @@
 
       <div class="demo-conv-bottom">
         <div class="demo-step-plan" data-testid="step-plan">
-          <span>[3/3] 真实 src/client.js 双配色验收通过</span>
+          <span>[3/3] 真实 src/client.js 三配色验收通过</span>
           <span>MOCHI · READY</span>
         </div>
         <div class="demo-composer-wrap" style="max-width:680px" data-testid="agent-input-box">
           <div class="surface-composer-card">
-            <div class="demo-editor" contenteditable="true" data-placeholder="继续输入指令或点击右上切换白桃奶冻 / 晴空云朵…"></div>
+            <div class="demo-editor" contenteditable="true" data-placeholder="继续输入指令或点击右上切换白桃奶冻 / 晴空云朵 / 黑白芝麻…"></div>
             <footer class="agy-composer-footer" data-testid="composer-footer">
               <div class="demo-footer-left">
                 <button type="button" class="demo-footer-btn" data-testid="permissions-selector-trigger">workspace-write</button>
@@ -476,7 +477,7 @@
     </div>
     <div class="demo-aux-body">
       <div>M src/client.js</div>
-      <div class="diff-add">+ dual palette: peach &amp; cloud</div>
+      <div class="diff-add">+ tri-palette: peach / cloud / sesame</div>
       <div class="diff-add">+ built-in spring physics</div>
       <div class="diff-add">+ antigravity-pulse shadow dock</div>
       <hr style="border:0;border-top:1px dashed var(--mochi-hair);margin:12px 0">
@@ -522,8 +523,10 @@
   /* 预先挂载模拟开放 ShadowRoot 的 antigravity-pulse 与 URL 参数初始化 */
   (function () {
     var params = new URLSearchParams(location.search)
-    var variant = params.get('variant') === 'cloud' ? 'cloud' : 'peach'
-    var accent = variant === 'cloud' ? '#318eff' : '#ff7e6b'
+    var qVar = params.get('variant')
+    var variant = (qVar === 'cloud' || qVar === 'sesame') ? qVar : 'peach'
+    var accentMap = { peach: '#ff7e6b', cloud: '#318eff', sesame: '#222226' }
+    var accent = accentMap[variant] || '#ff7e6b'
     window.__TINY_MOCHI_CONFIG__ = { enabled: true, variant: variant, accent: accent, forceEnable: true }
     try { localStorage.removeItem('tiny-mochi:settings.v1') } catch (e) {}
     if (params.get('theme') === 'dark') document.body.setAttribute('data-mochi-demo-theme', 'dark')
@@ -598,6 +601,7 @@
     var btnConv = document.getElementById('btn-view-conv')
     var btnPeach = document.getElementById('btn-peach')
     var btnCloud = document.getElementById('btn-cloud')
+    var btnSesame = document.getElementById('btn-sesame')
     var btnTheme = document.getElementById('btn-theme')
     var btnAux = document.getElementById('btn-aux')
     var scrim = document.getElementById('settings-scrim')
@@ -619,6 +623,7 @@
       var cur = window.__tinyMochi ? window.__tinyMochi.getSettings().variant : 'peach'
       btnPeach.setAttribute('data-active', cur === 'peach' ? '1' : '0')
       btnCloud.setAttribute('data-active', cur === 'cloud' ? '1' : '0')
+      btnSesame.setAttribute('data-active', cur === 'sesame' ? '1' : '0')
     }
 
     btnPeach.onclick = function () {
@@ -627,6 +632,10 @@
     }
     btnCloud.onclick = function () {
       if (window.__tinyMochi) window.__tinyMochi.updateSettings({ variant: 'cloud', accent: '#318eff' })
+      syncPaletteBtns()
+    }
+    btnSesame.onclick = function () {
+      if (window.__tinyMochi) window.__tinyMochi.updateSettings({ variant: 'sesame', accent: '#222226' })
       syncPaletteBtns()
     }
     btnTheme.onclick = function () {

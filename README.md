@@ -1,10 +1,11 @@
 <h1 align="center">Tiny Mochi · for Antigravity</h1>
 
-<p align="center">Google Antigravity 桌面端的「Q 弹温馨 + macOS 原生风格毛玻璃」主界面皮肤，内置 <strong>白桃奶冻</strong> 与 <strong>晴空云朵</strong> 两组双态（浅色 / 深色）配色，零外部依赖、支持与 <code>agy-harness-os</code> 单命令双向无损互切。</p>
+<p align="center">Google Antigravity 桌面端的「Q 弹温馨 + macOS 原生风格毛玻璃」主界面皮肤，内置 <strong>白桃奶冻</strong>、<strong>晴空云朵</strong> 与 <strong>黑白芝麻</strong> 三组双态（浅色 / 深色）配色，零外部依赖、支持与 <code>agy-harness-os</code> 单命令双向无损互切。</p>
 
 <p align="center">
-  <img src="screenshots/peach-home.webp" width="49%" alt="Tiny Mochi 白桃奶冻浅色空会话页">
-  <img src="screenshots/cloud-home.webp" width="49%" alt="Tiny Mochi 晴空云朵浅色空会话页">
+  <img src="screenshots/peach-home.webp" width="32%" alt="Tiny Mochi 白桃奶冻浅色空会话页">
+  <img src="screenshots/cloud-home.webp" width="32%" alt="Tiny Mochi 晴空云朵浅色空会话页">
+  <img src="screenshots/sesame-home.webp" width="32%" alt="Tiny Mochi 黑白芝麻浅色空会话页">
 </p>
 
 ## 界面与手感
@@ -12,14 +13,16 @@
 以下界面由仓库内预览页 [`demo/preview.html`](demo/preview.html) 直接加载真实源码 [`src/client.js`](src/client.js) 渲染生成：
 
 <p align="center">
-  <img src="screenshots/peach-conv.webp" width="49%" alt="白桃奶冻：对话流、多介质胶囊、奶冻盒装 Artifact 交付卡与右侧栏">
-  <img src="screenshots/cloud-dark-settings.webp" width="49%" alt="晴空云朵深色：设置 → 外观中的 Tiny Mochi 双配色控制面板">
+  <img src="screenshots/peach-conv.webp" width="32%" alt="白桃奶冻：对话流、多介质胶囊、奶冻盒装 Artifact 交付卡与右侧栏">
+  <img src="screenshots/sesame-conv-dark.webp" width="32%" alt="黑白芝麻深色：极简黑白灰毛玻璃对话流与 MONO FOLIO 交付卡">
+  <img src="screenshots/cloud-dark-settings.webp" width="32%" alt="晴空云朵深色：设置 → 外观中的 Tiny Mochi 控制面板">
 </p>
 
-- **双配色精修（白桃奶冻 / 晴空云朵）**：
-  - **白桃奶冻 (`peach`)**：暖霞毛玻璃层次（`blur 28px / saturate 168%`）、奶油顶部内高光、暖可可墨色与白桃珊瑚点缀，搭配软弹果冻物理弹簧（刚度 `300` / 阻尼 `14`）、可点击软弹的白桃小麻糬伴侣与奶油软垫盒装 Artifact 交付卡。
-  - **晴空云朵 (`cloud`)**：贴近 macOS Sequoia 原生空气感的高通透磨砂（`blur 34px / saturate 192%`）、清晰发丝高光描边与晴空天青点缀，搭配轻快气垫弹簧（刚度 `460` / 阻尼 `24`）、呼吸晴空云朵伴侣与 Quick Look 玻璃窗 Artifact 交付卡。
-  - 两组配色均内置浅色与深色毛玻璃层级，自动跟随 Antigravity「外观（Appearance）」设置切换。
+- **三配色精修（白桃奶冻 / 晴空云朵 / 黑白芝麻）**：
+  - **白桃奶冻 (`peach`)**：暖霞毛玻璃层次（`blur 28px / saturate 176%`）、奶油顶部内高光、暖可可墨色与白桃珊瑚点缀，搭配软弹果冻物理弹簧（刚度 `300` / 阻尼 `14`）、可点击软弹的白桃小麻糬伴侣与奶油软垫盒装 Artifact 交付卡。
+  - **晴空云朵 (`cloud`)**：贴近 macOS Sequoia 原生空气感的高通透磨砂（`blur 34px / saturate 196%`）、清晰发丝高光描边与晴空天青点缀，搭配轻快气垫弹簧（刚度 `460` / 阻尼 `24`）、呼吸晴空云朵伴侣与 Quick Look 玻璃窗 Artifact 交付卡。
+  - **黑白芝麻 (`sesame`)**：极简中性黑白灰毛玻璃（`blur 30px / saturate 132%`），浅色采用白乳毛玻璃配炭黑点缀、深色自动反转为曜石黑磨砂配亮银白点缀，搭配利落软弹弹簧（刚度 `380` / 阻尼 `19`）、黑白芝麻小团子伴侣与 `MONO FOLIO` 盒装交付卡。
+  - 三组配色均内置浅色与深色毛玻璃层级，自动跟随 Antigravity「外观（Appearance）」设置切换。
 - **内置真物理阻尼弹簧**：按钮、会话行、多介质文件胶囊、Artifact 交付卡与主页小麻糬均由零依赖二阶阻尼弹簧驱动，按住微扁蓄力、松手过冲回弹（开启「减弱动效」或系统减动画时自动静默）。
 - **侧栏、Pulse 停靠与季节特效兼容**：严守单分割线并完整保留拖拽热区；自动探测并折叠 `antigravity-pulse`，以 4 枚等宽圆润胶囊停靠至左侧栏底部，支持配额/上下文分级预警与正上方毛玻璃详情浮卡；原生兼容官方冬日积雪高度校准并隐藏挡手 `Hide snow` 按钮。
 - **双向互斥无损互切**：执行 `install` / `inject` 时自动停掉互斥皮肤 `agy-harness-os` 的 Sidecar 守护进程、将其配置置为停用，并在浏览器端先调用 `window.__agyHarnessOs?.stop?.()` 清场后再挂载自身（保留对方本地个性偏好以便随时无损切回）。
@@ -62,7 +65,7 @@ npm run uninstall:plugin
 打开 Antigravity **设置（Settings）→ 外观（Appearance）**，底部会自动挂载 **Tiny Mochi** 设置分节（也可直接点左侧栏左下角 `mochi 设置` 按钮一键跳转高亮）：
 
 - **启用 Tiny Mochi**：随时开关整套皮肤，无需重启。
-- **配色方案**：一键切换 `白桃奶冻` / `晴空云朵`。
+- **配色方案**：一键切换 `白桃奶冻` / `晴空云朵` / `黑白芝麻`。
 - **毛玻璃厚度**：提供 `轻雾` / `标准` / `浓磨砂` 三档。
 - **强调色**：支持取色器与任意 `#RRGGBB` 自定义（可一键重置回当前配色默认色）。
 - **季节特效**：`原色` / `单色` / `屏蔽` 三档。
