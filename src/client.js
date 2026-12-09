@@ -1,16 +1,17 @@
 /**
- * tiny-mochi — 浏览器端主界面皮肤（白桃奶冻 / 晴空云朵 / 黑白芝麻三配色 · macOS 原生毛玻璃）
+ * tiny-mochi — 浏览器端主界面皮肤（白桃奶冻 / 晴空云朵 / 黑白芝麻 / 液态玻璃糖四配色 · macOS 原生毛玻璃）
  * ----------------------------------------------------------------------------
  * 核心特性：
- *   - 三配色精修：
+ *   - 四配色精修：
  *     1) 白桃奶冻（peach）：暖调奶冻毛玻璃 + 奶油高光描边 + 白桃珊瑚点缀 + 软弹果冻物理弹簧
- *     2) 晴空云朵（cloud）：Apple 原生通透毛玻璃 + 发丝双描边 + 晴空天青点缀 + 轻快气垫物理弹簧
+ *     2) 晴空云朵（cloud）：Apple 原生通透毛玻璃 + 发丝高光描边 + 晴空天青点缀 + 轻快气垫物理弹簧
  *     3) 黑白芝麻（sesame）：极简中性黑白灰毛玻璃 + 银白高光描边 + 炭墨/亮银双态点缀 + 利落软弹弹簧
- *     三组均自动跟随 Antigravity 浅色 / 深色外观切换。
- *   - 物理手感：内置零依赖二阶阻尼弹簧委托引擎，按钮、会话行、胶囊、交付卡与主页伴侣均具
- *     按压微扁蓄力与过冲回弹手感（系统或设置开启减弱动效时自动静默）。
+ *     4) 液态玻璃糖（candy）：高透折射水晶玻璃 + 1.5px 棱镜折射亮边 + 鼠标跟随透镜流光 + 高弹水晶糖弹簧
+ *     四组均内置三团柔焦壁纸背光与染色空气柔影，自动跟随 Antigravity 浅色 / 深色外观切换。
+ *   - 物理手感：内置零依赖二阶阻尼弹簧委托引擎，全面剥离宿主 transition-all 拖拽干扰；
+ *     按钮、会话行、胶囊、交付卡与主页伴侣均具悬停轻弹浮起、按压微扁蓄力与松手过冲回弹手感。
  *   - 宿主红线：零外部依赖、严守 0 innerHTML（兼容 Trusted Types）、仅注入 Antigravity 主工作台、
- *     启动前自动调用 window.__agyHarnessOs?.stop?.() 清场、stop() 100% 无损卸载。
+ *     与 agy-harness-os 外观页同屏共存实时互切、stop() 100% 无损卸载。
  */
 (function (root, factory) {
   'use strict'
@@ -41,7 +42,7 @@
   var NS = 'tiny-mochi'
   var PEER_NS = 'agy-harness-os'
   var ACTIVE_SKIN_KEY = 'agy-active-skin'
-  var VERSION = '0.3.0'
+  var VERSION = '0.4.0'
   var STORAGE_KEY = NS + ':settings.v1'
   var CSS_ID = NS + '/main.css'
   var PULSE_STYLE_ID = 'mochi-pulse-skin'
@@ -53,7 +54,7 @@
   var DEFAULT_FROST = 'medium'
   var DEFAULT_SEASONAL = 'color'
 
-  var VALID_VARIANT = { peach: 1, cloud: 1, sesame: 1 }
+  var VALID_VARIANT = { peach: 1, cloud: 1, sesame: 1, candy: 1 }
   var VALID_FROST = { soft: 1, medium: 1, deep: 1 }
   var VALID_SEASONAL = { color: 1, mono: 1, off: 1 }
 
@@ -70,13 +71,15 @@
   var VARIANT_ACCENTS = {
     peach: '#ff7e6b',
     cloud: '#318eff',
-    sesame: '#222226'
+    sesame: '#222226',
+    candy: '#7364ff'
   }
 
   var VARIANT_SPRING = {
     peach: { stiffness: 300, damping: 14, mass: 1.05 },
     cloud: { stiffness: 460, damping: 24, mass: 0.90 },
-    sesame: { stiffness: 380, damping: 19, mass: 0.96 }
+    sesame: { stiffness: 380, damping: 19, mass: 0.96 },
+    candy: { stiffness: 390, damping: 13, mass: 0.95 }
   }
 
   var VARIANT_META = {
@@ -94,6 +97,11 @@
       subtitle: '黑白芝麻氛围 · 极简中性黑白灰毛玻璃',
       artKicker: 'MONO FOLIO',
       quips: ['嗒哒~ 很利落', '黑白配刚刚好', '安静专注中…', '软弹又不花哨']
+    },
+    candy: {
+      subtitle: '液态玻璃糖氛围 · 高折射棱镜边框与指针流光',
+      artKicker: 'LIQUID PRISM',
+      quips: ['bling~ 好闪！', '高光流转！', 'Q 弹水晶糖！', '划过输入框看反光~']
     }
   }
 
@@ -182,22 +190,30 @@
       }
     }
 
-    var lightRgb = lum > 0.86 ? mixRgb(rgb, [60, 42, 38], 0.28) : rgb
+    var isCool = rgb[2] > rgb[0] + 24
+    var isVioletPrism = isCool && rgb[0] >= 80 && rgb[2] >= 180
+    var tintLightTarget = isVioletPrism ? [84, 210, 255] : (isCool ? [118, 214, 255] : [255, 226, 208])
+    var tintLightMix = isVioletPrism ? 0.56 : (isCool ? 0.42 : 0.34)
+    var inkDarkAnchor = isCool ? [24, 28, 56] : [60, 42, 38]
+    var darkLiftTarget = isCool ? [226, 238, 255] : [255, 232, 224]
+    var darkAccent2Target = isVioletPrism ? [108, 224, 255] : (isCool ? [136, 224, 255] : [255, 244, 235])
+
+    var lightRgb = lum > 0.86 ? mixRgb(rgb, inkDarkAnchor, 0.28) : rgb
     var lightLum = relLuminance(lightRgb)
     var lightAccent = rgbToHex(lightRgb[0], lightRgb[1], lightRgb[2])
-    var lightAccent2Rgb = mixRgb(lightRgb, [255, 226, 208], 0.34)
+    var lightAccent2Rgb = mixRgb(lightRgb, tintLightTarget, tintLightMix)
     var lightAccent2 = rgbToHex(lightAccent2Rgb[0], lightAccent2Rgb[1], lightAccent2Rgb[2])
-    var lightSendInk = lightLum > 0.52 ? '#3c2a26' : '#ffffff'
-    var lightInkRgb = lightLum > 0.30 ? mixRgb(lightRgb, [60, 42, 38], 0.36) : lightRgb
+    var lightSendInk = lightLum > 0.52 ? (isCool ? '#16142b' : '#3c2a26') : '#ffffff'
+    var lightInkRgb = lightLum > 0.30 ? mixRgb(lightRgb, inkDarkAnchor, 0.34) : lightRgb
     var lightAccentInk = rgbToHex(lightInkRgb[0], lightInkRgb[1], lightInkRgb[2])
 
-    var darkRgb = lum < 0.06 ? [255, 196, 184] : mixRgb(rgb, [255, 232, 224], 0.18)
+    var darkRgb = lum < 0.06 ? (isCool ? [168, 198, 255] : [255, 196, 184]) : mixRgb(rgb, darkLiftTarget, 0.22)
     var darkLum = relLuminance(darkRgb)
     var darkAccent = rgbToHex(darkRgb[0], darkRgb[1], darkRgb[2])
-    var darkAccent2Rgb = mixRgb(darkRgb, [255, 244, 235], 0.28)
+    var darkAccent2Rgb = mixRgb(darkRgb, darkAccent2Target, isVioletPrism ? 0.52 : 0.30)
     var darkAccent2 = rgbToHex(darkAccent2Rgb[0], darkAccent2Rgb[1], darkAccent2Rgb[2])
-    var darkSendInk = darkLum > 0.48 ? '#2b1916' : '#ffffff'
-    var darkInkRgb = darkLum < 0.25 ? mixRgb(darkRgb, [255, 245, 240], 0.42) : mixRgb(darkRgb, [255, 245, 240], 0.24)
+    var darkSendInk = darkLum > 0.48 ? (isCool ? '#141229' : '#2b1916') : '#ffffff'
+    var darkInkRgb = darkLum < 0.25 ? mixRgb(darkRgb, darkLiftTarget, 0.44) : mixRgb(darkRgb, darkLiftTarget, 0.26)
     var darkAccentInk = rgbToHex(darkInkRgb[0], darkInkRgb[1], darkInkRgb[2])
 
     return {
@@ -254,126 +270,202 @@
   }
 
   function getVariantTokens(variant) {
-    if (variant === 'sesame') {
-      /* 黑白芝麻（sesame）：极简中性黑白灰毛玻璃 */
+    if (variant === 'candy') {
+      /* 04 液态玻璃糖（candy）：高透折射水晶玻璃 + 棱镜亮边 + 柔和染色流光 */
       return {
-        lightBg: '#f0f0f2',
-        lightGrad: 'radial-gradient(circle at 12% 10%, rgba(255,255,255,.96), transparent 48%), radial-gradient(circle at 88% 86%, rgba(212,214,220,.76), transparent 52%), radial-gradient(circle at 50% 42%, rgba(247,247,249,.94), transparent 58%), #ececef',
-        lightSidebar: 'rgba(246, 246, 248, 0.70)',
-        lightCard: 'rgba(255, 255, 255, 0.78)',
-        lightElev: 'rgba(255, 255, 255, 0.92)',
-        lightBubble: 'rgba(232, 233, 237, 0.86)',
+        lightBg: '#e7ebff',
+        lightWin: 'rgba(252, 252, 255, 0.24)',
+        lightOrb1: 'rgba(186, 178, 255, 0.90)',
+        lightOrb2: 'rgba(255, 188, 226, 0.84)',
+        lightOrb3: 'rgba(164, 234, 255, 0.88)',
+        lightSidebar: 'rgba(249, 248, 255, 0.42)',
+        lightCard: 'rgba(255, 255, 255, 0.44)',
+        lightElev: 'rgba(255, 255, 255, 0.62)',
+        lightBubble: 'rgba(235, 234, 255, 0.50)',
+        lightInk: '#1f1c33',
+        lightInkSoft: '#484269',
+        lightMuted: '#706a8f',
+        lightHair: 'rgba(34, 28, 66, 0.09)',
+        lightHairStrong: 'rgba(34, 28, 66, 0.18)',
+        lightRim: 'rgba(255, 255, 255, 0.90)',
+        lightSpec: 'inset 0 1.5px 1px rgba(255,255,255,.98),inset 0 -1.5px 1px rgba(255,255,255,.48),0 14px 34px -6px rgba(52,42,118,.11),0 4px 12px -2px rgba(84,210,255,.07)',
+        lightPillSpec: 'inset 0 1px 0 rgba(255,255,255,.94),0 3px 9px -2px rgba(52,42,118,.07)',
+        lightShadow: '0 28px 72px -10px rgba(42,34,96,.18)',
+        lightPulseShadow: 'inset 0 1.5px 1px rgba(255,255,255,.96),0 20px 48px -8px rgba(42,34,96,.16)',
+        lightScrim: 'rgba(26,22,54,.24)',
+        darkBg: '#100e1c',
+        darkWin: 'rgba(20, 18, 36, 0.30)',
+        darkOrb1: 'rgba(92, 68, 192, 0.64)',
+        darkOrb2: 'rgba(142, 52, 126, 0.56)',
+        darkOrb3: 'rgba(36, 118, 176, 0.56)',
+        darkSidebar: 'rgba(30, 27, 50, 0.50)',
+        darkCard: 'rgba(42, 38, 68, 0.48)',
+        darkElev: 'rgba(54, 49, 86, 0.66)',
+        darkBubble: 'rgba(66, 59, 108, 0.54)',
+        darkInk: '#f3f1fc',
+        darkInkSoft: '#c9c3e6',
+        darkMuted: '#8c86ad',
+        darkHair: 'rgba(240, 238, 255, 0.12)',
+        darkHairStrong: 'rgba(240, 238, 255, 0.22)',
+        darkRim: 'rgba(255, 255, 255, 0.26)',
+        darkSpec: 'inset 0 1.5px 1px rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.09),0 18px 44px -8px rgba(6,4,18,.50)',
+        darkPillSpec: 'inset 0 1px 0 rgba(255,255,255,.22),0 3px 9px -2px rgba(0,0,0,.28)',
+        darkPulseShadow: 'inset 0 1.5px 1px rgba(255,255,255,.24),0 22px 54px -8px rgba(0,0,0,.54)',
+        radiusCard: '26px',
+        radiusBubble: '24px',
+        sat: '215%',
+        contrast: '1.05',
+        blurBonus: -6
+      }
+    }
+    if (variant === 'sesame') {
+      /* 03 黑白芝麻（sesame）：极简中性黑白灰毛玻璃 */
+      return {
+        lightBg: '#ececef',
+        lightWin: 'rgba(248, 248, 250, 0.36)',
+        lightOrb1: 'rgba(255, 255, 255, 0.96)',
+        lightOrb2: 'rgba(196, 199, 210, 0.74)',
+        lightOrb3: 'rgba(234, 235, 242, 0.88)',
+        lightSidebar: 'rgba(246, 246, 248, 0.60)',
+        lightCard: 'rgba(255, 255, 255, 0.68)',
+        lightElev: 'rgba(255, 255, 255, 0.84)',
+        lightBubble: 'rgba(230, 231, 236, 0.76)',
         lightInk: '#17171a',
         lightInkSoft: '#45454b',
         lightMuted: '#75757e',
-        lightHair: 'rgba(20, 20, 24, 0.09)',
-        lightHairStrong: 'rgba(20, 20, 24, 0.18)',
-        lightRim: 'rgba(255, 255, 255, 0.94)',
-        lightSpec: '0 0 0 1px rgba(18,18,22,.07),inset 0 1.5px 0 rgba(255,255,255,.98),0 10px 28px rgba(18,18,22,.075)',
-        lightShadow: '0 24px 64px rgba(18,18,22,.14)',
-        lightPulseShadow: 'inset 0 1.5px 0 rgba(255,255,255,.96),0 18px 44px rgba(18,18,22,.14)',
-        lightScrim: 'rgba(20,20,24,.26)',
-        darkBg: '#101012',
-        darkGrad: 'radial-gradient(circle at 12% 10%, rgba(72,72,80,.56), transparent 52%), radial-gradient(circle at 88% 86%, rgba(48,48,54,.52), transparent 52%), #0e0e10',
-        darkSidebar: 'rgba(24, 24, 27, 0.74)',
-        darkCard: 'rgba(34, 34, 38, 0.74)',
-        darkElev: 'rgba(46, 46, 52, 0.88)',
-        darkBubble: 'rgba(54, 54, 60, 0.84)',
+        lightHair: 'rgba(20, 20, 24, 0.085)',
+        lightHairStrong: 'rgba(20, 20, 24, 0.17)',
+        lightRim: 'rgba(255, 255, 255, 0.92)',
+        lightSpec: 'inset 0 1.5px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(255,255,255,.36),0 12px 30px -6px rgba(18,18,24,.075),0 3px 9px -2px rgba(18,18,24,.035)',
+        lightPillSpec: 'inset 0 1px 0 rgba(255,255,255,.94),0 2px 7px -1px rgba(18,18,24,.045)',
+        lightShadow: '0 26px 66px -10px rgba(18,18,22,.14)',
+        lightPulseShadow: 'inset 0 1.5px 0 rgba(255,255,255,.96),0 18px 44px -6px rgba(18,18,22,.13)',
+        lightScrim: 'rgba(20,20,24,.24)',
+        darkBg: '#0f0f12',
+        darkWin: 'rgba(18, 18, 22, 0.38)',
+        darkOrb1: 'rgba(84, 84, 96, 0.48)',
+        darkOrb2: 'rgba(56, 56, 66, 0.44)',
+        darkOrb3: 'rgba(70, 70, 82, 0.36)',
+        darkSidebar: 'rgba(24, 24, 28, 0.62)',
+        darkCard: 'rgba(35, 35, 40, 0.60)',
+        darkElev: 'rgba(48, 48, 55, 0.78)',
+        darkBubble: 'rgba(56, 56, 64, 0.72)',
         darkInk: '#f5f5f7',
         darkInkSoft: '#c8c8cf',
         darkMuted: '#8a8a93',
-        darkHair: 'rgba(255, 255, 255, 0.11)',
-        darkHairStrong: 'rgba(255, 255, 255, 0.22)',
-        darkRim: 'rgba(255, 255, 255, 0.20)',
-        darkSpec: '0 0 0 1px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.20),0 14px 36px rgba(0,0,0,.52)',
-        darkPulseShadow: 'inset 0 1px 0 rgba(255,255,255,.18),0 20px 52px rgba(0,0,0,.54)',
+        darkHair: 'rgba(255, 255, 255, 0.10)',
+        darkHairStrong: 'rgba(255, 255, 255, 0.21)',
+        darkRim: 'rgba(255, 255, 255, 0.19)',
+        darkSpec: 'inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05),0 16px 38px -8px rgba(0,0,0,.46)',
+        darkPillSpec: 'inset 0 1px 0 rgba(255,255,255,.18),0 2px 7px -1px rgba(0,0,0,.26)',
+        darkPulseShadow: 'inset 0 1px 0 rgba(255,255,255,.19),0 20px 52px -8px rgba(0,0,0,.52)',
         radiusCard: '22px',
         radiusBubble: '21px',
-        sat: '132%',
+        sat: '136%',
+        contrast: '1.01',
         blurBonus: 2
       }
     }
     if (variant === 'cloud') {
+      /* 02 晴空云朵（cloud）：macOS Sequoia 高通透空气磨砂 */
       return {
-        lightBg: '#eaf4fd',
-        lightGrad: 'radial-gradient(circle at 10% 8%, rgba(186,224,255,.88), transparent 48%), radial-gradient(circle at 90% 86%, rgba(196,242,235,.82), transparent 50%), radial-gradient(circle at 52% 40%, rgba(244,250,255,.94), transparent 56%), #e9f3fc',
-        lightSidebar: 'rgba(241, 248, 255, 0.62)',
-        lightCard: 'rgba(255, 255, 255, 0.72)',
-        lightElev: 'rgba(255, 255, 255, 0.88)',
-        lightBubble: 'rgba(222, 239, 255, 0.78)',
+        lightBg: '#e7f2fc',
+        lightWin: 'rgba(247, 251, 255, 0.32)',
+        lightOrb1: 'rgba(168, 214, 255, 0.86)',
+        lightOrb2: 'rgba(174, 238, 226, 0.80)',
+        lightOrb3: 'rgba(226, 240, 255, 0.88)',
+        lightSidebar: 'rgba(238, 246, 254, 0.54)',
+        lightCard: 'rgba(255, 255, 255, 0.62)',
+        lightElev: 'rgba(255, 255, 255, 0.78)',
+        lightBubble: 'rgba(224, 240, 255, 0.70)',
         lightInk: '#182334',
         lightInkSoft: '#3f5069',
         lightMuted: '#687d99',
-        lightHair: 'rgba(24, 42, 72, 0.09)',
-        lightHairStrong: 'rgba(24, 42, 72, 0.18)',
-        lightRim: 'rgba(255, 255, 255, 0.88)',
-        lightSpec: '0 0 0 1px rgba(24,42,72,.06),inset 0 1.5px 0 rgba(255,255,255,.96),0 10px 28px rgba(24,58,108,.085)',
-        lightShadow: '0 24px 64px rgba(24,58,108,.14)',
-        lightPulseShadow: 'inset 0 1.5px 0 rgba(255,255,255,.94),0 18px 44px rgba(24,58,108,.14)',
-        lightScrim: 'rgba(24,42,72,.24)',
-        darkBg: '#0e1522',
-        darkGrad: 'radial-gradient(circle at 12% 10%, rgba(28,62,102,.76), transparent 52%), radial-gradient(circle at 88% 86%, rgba(20,66,76,.64), transparent 52%), #0d1420',
-        darkSidebar: 'rgba(23, 33, 49, 0.68)',
-        darkCard: 'rgba(33, 46, 67, 0.68)',
-        darkElev: 'rgba(43, 59, 86, 0.84)',
-        darkBubble: 'rgba(37, 64, 98, 0.78)',
+        lightHair: 'rgba(24, 42, 72, 0.085)',
+        lightHairStrong: 'rgba(24, 42, 72, 0.17)',
+        lightRim: 'rgba(255, 255, 255, 0.86)',
+        lightSpec: 'inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(186,224,255,.20),0 10px 28px -6px rgba(20,48,88,.075),0 3px 9px -2px rgba(20,48,88,.035)',
+        lightPillSpec: 'inset 0 1px 0 rgba(255,255,255,.92),0 2px 7px -1px rgba(20,48,88,.045)',
+        lightShadow: '0 26px 66px -10px rgba(24,54,96,.14)',
+        lightPulseShadow: 'inset 0 1.5px 0 rgba(255,255,255,.94),0 18px 44px -6px rgba(24,54,96,.13)',
+        lightScrim: 'rgba(24,42,72,.22)',
+        darkBg: '#0d131c',
+        darkWin: 'rgba(16, 23, 34, 0.36)',
+        darkOrb1: 'rgba(34, 80, 136, 0.64)',
+        darkOrb2: 'rgba(22, 88, 100, 0.56)',
+        darkOrb3: 'rgba(46, 66, 118, 0.48)',
+        darkSidebar: 'rgba(24, 34, 50, 0.58)',
+        darkCard: 'rgba(34, 47, 68, 0.56)',
+        darkElev: 'rgba(45, 61, 88, 0.74)',
+        darkBubble: 'rgba(38, 66, 102, 0.66)',
         darkInk: '#eff6fd',
         darkInkSoft: '#bfcfe4',
         darkMuted: '#8096b2',
-        darkHair: 'rgba(218, 236, 255, 0.11)',
-        darkHairStrong: 'rgba(218, 236, 255, 0.22)',
-        darkRim: 'rgba(255, 255, 255, 0.19)',
-        darkSpec: '0 0 0 1px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.19),0 14px 36px rgba(0,0,0,.46)',
-        darkPulseShadow: 'inset 0 1px 0 rgba(218,236,255,.17),0 20px 52px rgba(0,0,0,.48)',
+        darkHair: 'rgba(218, 236, 255, 0.10)',
+        darkHairStrong: 'rgba(218, 236, 255, 0.21)',
+        darkRim: 'rgba(255, 255, 255, 0.18)',
+        darkSpec: 'inset 0 1px 0 rgba(255,255,255,.20),inset 0 -1px 0 rgba(186,224,255,.05),0 16px 38px -8px rgba(0,0,0,.44)',
+        darkPillSpec: 'inset 0 1px 0 rgba(255,255,255,.17),0 2px 7px -1px rgba(0,0,0,.24)',
+        darkPulseShadow: 'inset 0 1px 0 rgba(218,236,255,.18),0 20px 52px -8px rgba(0,0,0,.48)',
         radiusCard: '20px',
         radiusBubble: '20px',
         sat: '196%',
+        contrast: '1.01',
         blurBonus: 6
       }
     }
-    /* 白桃奶冻（peach）默认主配色 */
+    /* 01 白桃奶冻（peach）默认主配色 */
     return {
-      lightBg: '#fcf2eb',
-      lightGrad: 'radial-gradient(circle at 10% 8%, rgba(255,216,198,.86), transparent 48%), radial-gradient(circle at 90% 86%, rgba(255,198,194,.76), transparent 50%), radial-gradient(circle at 52% 40%, rgba(255,248,242,.94), transparent 56%), #fbf0e8',
-      lightSidebar: 'rgba(255, 246, 240, 0.68)',
-      lightCard: 'rgba(255, 255, 255, 0.76)',
-      lightElev: 'rgba(255, 255, 255, 0.90)',
-      lightBubble: 'rgba(255, 231, 220, 0.82)',
+      lightBg: '#fcf1ea',
+      lightWin: 'rgba(255, 250, 246, 0.34)',
+      lightOrb1: 'rgba(255, 198, 174, 0.84)',
+      lightOrb2: 'rgba(255, 180, 188, 0.76)',
+      lightOrb3: 'rgba(255, 236, 204, 0.88)',
+      lightSidebar: 'rgba(255, 245, 239, 0.60)',
+      lightCard: 'rgba(255, 255, 255, 0.66)',
+      lightElev: 'rgba(255, 255, 255, 0.82)',
+      lightBubble: 'rgba(255, 233, 222, 0.72)',
       lightInk: '#3c2a26',
       lightInkSoft: '#644b45',
       lightMuted: '#91766f',
-      lightHair: 'rgba(84, 52, 44, 0.09)',
-      lightHairStrong: 'rgba(84, 52, 44, 0.19)',
-      lightRim: 'rgba(255, 255, 255, 0.90)',
-      lightSpec: '0 0 0 1px rgba(96,52,40,.06),inset 0 1.5px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(255,190,170,.16),0 10px 28px rgba(108,56,42,.085)',
-      lightShadow: '0 24px 64px rgba(96,52,40,.14)',
-      lightPulseShadow: 'inset 0 1.5px 0 rgba(255,255,255,.94),0 18px 44px rgba(96,52,40,.14)',
-      lightScrim: 'rgba(60,42,38,.24)',
-      darkBg: '#191312',
-      darkGrad: 'radial-gradient(circle at 12% 10%, rgba(88,48,40,.78), transparent 52%), radial-gradient(circle at 88% 86%, rgba(78,40,54,.68), transparent 52%), #181211',
-      darkSidebar: 'rgba(42, 31, 29, 0.72)',
-      darkCard: 'rgba(55, 42, 39, 0.72)',
-      darkElev: 'rgba(68, 52, 49, 0.86)',
-      darkBubble: 'rgba(88, 54, 48, 0.80)',
+      lightHair: 'rgba(84, 52, 44, 0.085)',
+      lightHairStrong: 'rgba(84, 52, 44, 0.18)',
+      lightRim: 'rgba(255, 255, 255, 0.88)',
+      lightSpec: 'inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,190,170,.18),0 12px 30px -6px rgba(104,54,40,.085),0 3px 10px -2px rgba(104,54,40,.04)',
+      lightPillSpec: 'inset 0 1px 0 rgba(255,255,255,.92),0 2px 7px -1px rgba(104,54,40,.05)',
+      lightShadow: '0 28px 68px -10px rgba(96,52,40,.15)',
+      lightPulseShadow: 'inset 0 1.5px 0 rgba(255,255,255,.94),0 18px 44px -6px rgba(96,52,40,.13)',
+      lightScrim: 'rgba(60,42,38,.22)',
+      darkBg: '#181211',
+      darkWin: 'rgba(26, 19, 18, 0.36)',
+      darkOrb1: 'rgba(124, 58, 46, 0.62)',
+      darkOrb2: 'rgba(108, 46, 68, 0.54)',
+      darkOrb3: 'rgba(92, 62, 42, 0.46)',
+      darkSidebar: 'rgba(42, 31, 29, 0.60)',
+      darkCard: 'rgba(56, 42, 39, 0.58)',
+      darkElev: 'rgba(70, 53, 50, 0.76)',
+      darkBubble: 'rgba(92, 54, 48, 0.68)',
       darkInk: '#fbf1ed',
       darkInkSoft: '#dcc7c0',
       darkMuted: '#a28983',
-      darkHair: 'rgba(255, 232, 224, 0.11)',
-      darkHairStrong: 'rgba(255, 232, 224, 0.22)',
-      darkRim: 'rgba(255, 240, 235, 0.19)',
-      darkSpec: '0 0 0 1px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,235,228,.19),0 14px 36px rgba(0,0,0,.44)',
-      darkPulseShadow: 'inset 0 1px 0 rgba(255,235,228,.17),0 20px 52px rgba(0,0,0,.48)',
+      darkHair: 'rgba(255, 232, 224, 0.10)',
+      darkHairStrong: 'rgba(255, 232, 224, 0.21)',
+      darkRim: 'rgba(255, 240, 235, 0.18)',
+      darkSpec: 'inset 0 1px 0 rgba(255,235,228,.20),inset 0 -1px 0 rgba(255,190,170,.05),0 16px 38px -8px rgba(0,0,0,.42)',
+      darkPillSpec: 'inset 0 1px 0 rgba(255,235,228,.17),0 2px 7px -1px rgba(0,0,0,.24)',
+      darkPulseShadow: 'inset 0 1px 0 rgba(255,235,228,.18),0 20px 52px -8px rgba(0,0,0,.48)',
       radiusCard: '24px',
       radiusBubble: '22px',
       sat: '176%',
+      contrast: '1.01',
       blurBonus: 0
     }
   }
 
   function getBlurPx(frost, variant) {
     var base = frost === 'soft' ? 18 : (frost === 'deep' ? 36 : 28)
-    var bonus = variant === 'cloud' ? 6 : (variant === 'sesame' ? 2 : 0)
-    return base + bonus
+    var vt = getVariantTokens(variant)
+    return Math.max(12, base + (vt.blurBonus || 0))
   }
 
   function buildCssText(settings) {
@@ -388,7 +480,10 @@
     var D = 'body[data-mochi][data-mochi-theme=dark]'
     var SB_COL = B + ' :is([data-testid="sidebar-split"] > div:first-child,[data-mochi-slot="sidebar"])'
     var CV = B + ' :is([data-testid="conversation-view"],[data-mochi-slot="conversation"])'
+    var CV_SINGLE_ART = B + ':is([data-mochi-variant="cloud"],[data-mochi-variant="candy"]) :is([data-testid="conversation-view"],[data-mochi-slot="conversation"])'
     var CV_CLOUD = B + '[data-mochi-variant="cloud"] :is([data-testid="conversation-view"],[data-mochi-slot="conversation"])'
+    var B_CANDY = B + '[data-mochi-variant="candy"]'
+    var D_CANDY = D + '[data-mochi-variant="candy"]'
     var HOME = B + ' :is(.agy-home,[data-mochi-slot="home"])'
     /* 关键修复：真机 [data-testid="overview-panel-host"] 是包裹整个主聊天区的全幅容器，严禁当作右侧栏涂底色或加 backdrop-filter！ */
     var AUX = B + ' :is([data-side-panel-body],[data-mochi-slot="aux"])'
@@ -398,11 +493,12 @@
     var SPRING_BOUNCE = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
     var SPRING_SOFT = 'cubic-bezier(0.22, 1.28, 0.36, 1)'
 
-    /* ── 1. 白桃奶冻 & macOS Vibrancy 浅/暗双态 Token ──────────────── */
+    /* ── 1. 四配色 & macOS Vibrancy 浅/暗双态 Token ─────────────────── */
     var TOKENS = [
       H + ',' + B + '{',
       'color-scheme:light;',
-      '--mochi-bg:' + vt.lightBg + ';--mochi-grad:' + vt.lightGrad + ';',
+      '--mochi-bg:' + vt.lightBg + ';--mochi-win:' + vt.lightWin + ';',
+      '--mochi-orb-1:' + vt.lightOrb1 + ';--mochi-orb-2:' + vt.lightOrb2 + ';--mochi-orb-3:' + vt.lightOrb3 + ';',
       '--mochi-sidebar:' + vt.lightSidebar + ';--mochi-card:' + vt.lightCard + ';--mochi-elev:' + vt.lightElev + ';--mochi-bubble:' + vt.lightBubble + ';',
       '--mochi-ink:' + vt.lightInk + ';--mochi-ink-soft:' + vt.lightInkSoft + ';--mochi-muted:' + vt.lightMuted + ';',
       '--mochi-hair:' + vt.lightHair + ';--mochi-hair-strong:' + vt.lightHairStrong + ';--mochi-rim:' + vt.lightRim + ';',
@@ -410,18 +506,20 @@
       '--mochi-accent-rgb:' + pal.rgb + ';',
       '--mochi-warn:#d97706;--mochi-warn-bg:rgba(217,119,6,.11);--mochi-warn-bd:rgba(217,119,6,.36);',
       '--mochi-danger:#dc2626;--mochi-danger-bg:rgba(220,38,38,.11);--mochi-danger-bd:rgba(220,38,38,.42);',
-      '--mochi-blur:' + blurPx + 'px;--mochi-sat:' + vt.sat + ';',
+      '--mochi-blur:' + blurPx + 'px;--mochi-sat:' + vt.sat + ';--mochi-contrast:' + vt.contrast + ';',
       '--mochi-r-card:' + vt.radiusCard + ';--mochi-r-bubble:' + vt.radiusBubble + ';',
-      '--mochi-spec:' + vt.lightSpec + ';',
+      '--mochi-spec:' + vt.lightSpec + ';--mochi-pill-spec:' + vt.lightPillSpec + ';',
       '--mochi-shadow:' + vt.lightShadow + ';',
       '--mochi-spring:' + SPRING_BOUNCE + ';--mochi-spring-soft:' + SPRING_SOFT + ';',
       '--mochi-zh:"SF Pro Rounded","SF Pro Text","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,-apple-system,sans-serif;',
       '--mochi-mono:"SF Mono","JetBrains Mono","Menlo",ui-monospace,monospace;',
-      '--background:var(--mochi-bg)!important;--content:transparent!important;--shell:var(--mochi-bg)!important;--body-background:var(--mochi-bg)!important;',
+      /* 关键通透修复：--background / --shell / --body-background 置为透明，彻底解除宿主中间层面板对底层三团柔焦光晕的遮挡！ */
+      '--background:transparent!important;--content:transparent!important;--shell:transparent!important;--body-background:transparent!important;',
+      '--popover:var(--mochi-elev)!important;--popover-foreground:var(--mochi-ink)!important;--dialog:var(--mochi-elev)!important;',
       '--foreground:var(--mochi-ink)!important;--code-foreground:var(--mochi-ink)!important;',
       '--sidebar:var(--mochi-sidebar)!important;--sidebar-secondary:rgba(var(--mochi-accent-rgb),.10)!important;--sidebar-muted:rgba(var(--mochi-accent-rgb),.08)!important;',
       '--card:var(--mochi-card)!important;--card-border:var(--mochi-rim)!important;--border:var(--mochi-hair)!important;',
-      '--glass:var(--mochi-elev)!important;--glass-border:var(--mochi-rim)!important;--glass-highlight:rgba(255,255,255,.85)!important;',
+      '--glass:var(--mochi-elev)!important;--glass-border:var(--mochi-rim)!important;--glass-highlight:rgba(255,255,255,.88)!important;',
       '--secondary:rgba(var(--mochi-accent-rgb),.09)!important;--secondary-foreground:var(--mochi-ink-soft)!important;',
       '--muted:rgba(var(--mochi-accent-rgb),.08)!important;--muted-foreground:var(--mochi-muted)!important;--placeholder:var(--mochi-muted)!important;',
       '--primary:var(--mochi-accent)!important;--primary-foreground:var(--mochi-send-ink)!important;--link:var(--mochi-accent-ink)!important;',
@@ -436,7 +534,8 @@
       '}',
       HD + ',' + D + '{',
       'color-scheme:dark;',
-      '--mochi-bg:' + vt.darkBg + ';--mochi-grad:' + vt.darkGrad + ';',
+      '--mochi-bg:' + vt.darkBg + ';--mochi-win:' + vt.darkWin + ';',
+      '--mochi-orb-1:' + vt.darkOrb1 + ';--mochi-orb-2:' + vt.darkOrb2 + ';--mochi-orb-3:' + vt.darkOrb3 + ';',
       '--mochi-sidebar:' + vt.darkSidebar + ';--mochi-card:' + vt.darkCard + ';--mochi-elev:' + vt.darkElev + ';--mochi-bubble:' + vt.darkBubble + ';',
       '--mochi-ink:' + vt.darkInk + ';--mochi-ink-soft:' + vt.darkInkSoft + ';--mochi-muted:' + vt.darkMuted + ';',
       '--mochi-hair:' + vt.darkHair + ';--mochi-hair-strong:' + vt.darkHairStrong + ';--mochi-rim:' + vt.darkRim + ';',
@@ -444,20 +543,23 @@
       '--mochi-accent-rgb:' + pal.darkRgb + ';',
       '--mochi-warn:#fbbf24;--mochi-warn-bg:rgba(245,158,11,.15);--mochi-warn-bd:rgba(251,191,36,.44);',
       '--mochi-danger:#f87171;--mochi-danger-bg:rgba(248,113,113,.16);--mochi-danger-bd:rgba(248,113,113,.50);',
-      '--mochi-spec:' + vt.darkSpec + ';',
-      '--mochi-shadow:0 30px 76px rgba(0,0,0,.62);',
-      '--scrim:rgba(12,8,8,.56)!important;--bg-selection:rgba(var(--mochi-accent-rgb),.24)!important;',
+      '--mochi-spec:' + vt.darkSpec + ';--mochi-pill-spec:' + vt.darkPillSpec + ';',
+      '--mochi-shadow:0 30px 76px -10px rgba(0,0,0,.62);',
+      '--scrim:rgba(12,8,14,.56)!important;--bg-selection:rgba(var(--mochi-accent-rgb),.24)!important;',
       '}'
     ]
 
-    /* ── 2. 暖霞底板、剥离宿主双框与氛围层 ─────────────────────────── */
+    /* ── 2. 三团壁纸光晕底景、窗口轻纱与弹簧过渡净化 ────────────────── */
     var BASE = [
-      H + ',' + B + '{background:var(--mochi-grad)!important;color:var(--mochi-ink)!important;font-family:var(--mochi-zh)!important;-webkit-font-smoothing:antialiased}',
+      H + '{background:var(--mochi-bg)!important;color:var(--mochi-ink)!important;font-family:var(--mochi-zh)!important;-webkit-font-smoothing:antialiased}',
+      B + '{background:transparent!important;color:var(--mochi-ink)!important;font-family:var(--mochi-zh)!important;-webkit-font-smoothing:antialiased}',
       B + ' ::selection{background:var(--bg-selection)}',
       B + ' ::-webkit-scrollbar{width:7px;height:7px}',
       B + ' ::-webkit-scrollbar-track{background:transparent}',
       B + ' ::-webkit-scrollbar-thumb{background:var(--mochi-hair-strong);border-radius:999px}',
-      B + ' :is(.agy-shell,.agy-sheet,.agy-sheet[data-sheet-inset],[data-testid="chat-backdrop-root"],[data-testid="main-content-body"],[data-main-content-body],[data-testid="overview-panel-host"],[data-pane-id],[data-split-panes],[data-split-root],[data-testid="sidebar-split"],[data-testid="aux-pane-split"],[data-mochi-slot="shell"]){background:transparent!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;--card-gap:0px!important;--card-gap-right:0px!important;padding:0!important;margin:0!important;gap:0!important;border:0!important;box-shadow:none!important}',
+      B + ' :is(.agy-shell,[data-testid="chat-backdrop-root"],[data-testid="main-content-body"],[data-main-content-body],[data-testid="overview-panel-host"],[data-pane-id],[data-split-panes],[data-split-root],[data-testid="sidebar-split"],[data-testid="aux-pane-split"],[data-mochi-slot="shell"]){background:transparent!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;--card-gap:0px!important;--card-gap-right:0px!important;padding:0!important;margin:0!important;gap:0!important;border:0!important;box-shadow:none!important}',
+      /* 主工作区叠一层原型同款半透明柔纱（严禁加 backdrop-filter 或 transform，确保内部 fixed 弹窗坐标系绝不偏移！） */
+      B + ' :is(.agy-sheet,.agy-sheet[data-sheet-inset]){background:var(--mochi-win)!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:none!important;--card-gap:0px!important;--card-gap-right:0px!important;padding:0!important;margin:0!important;gap:0!important;border:0!important;box-shadow:none!important}',
       B + ' .agy-shell{position:relative;z-index:1}',
       B + ' .agy-inset-shell{--card-gap:0px!important;--card-gap-right:0px!important;padding:0!important;margin:0!important;box-shadow:none!important}',
       B + ' :is([data-testid="conversation-view"],[data-testid="autoscroll-viewport"]){background:transparent!important;background-image:none!important;margin:0!important;border:0!important;box-shadow:none!important}',
@@ -469,24 +571,22 @@
       CV + ' div.pointer-events-none[class*="bottom-0"]{display:none!important;background:none!important;opacity:0!important}',
       CV + ' > div:last-child:not(.surface-composer-card):not([data-testid*="holiday-"]):not([data-testid*="seasonal-"]):not([data-testid*="festive-"]),' +
       CV + ' > div:last-child > div:not(.surface-composer-card):not([data-testid*="holiday-"]):not([data-testid*="seasonal-"]):not([data-testid*="festive-"]){background:transparent!important;background-image:none!important;box-shadow:none!important}',
-      /* 顶部柔光底景层（确保毛玻璃控件始终透出柔和景深；黑白芝麻走纯净纯白与银灰光雾） */
+      /* 原型同款三团柔焦壁纸背光层（g1 左上主霞、g2 右下副晕、g3 中景高光球，专门为侧栏、输入框与交付卡提供毛玻璃折射景深） */
       '#mochi-chrome{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}',
-      '#mochi-chrome .mochi-glow{position:absolute;border-radius:999px;filter:blur(76px);opacity:.44;transition:opacity 400ms ease}',
-      '#mochi-chrome .mochi-glow.g1{width:50vw;height:50vw;top:-18vw;right:-10vw;background:radial-gradient(circle,var(--mochi-accent-2) 0%,transparent 72%)}',
-      '#mochi-chrome .mochi-glow.g2{width:46vw;height:46vw;bottom:-18vw;left:10vw;opacity:.30;background:radial-gradient(circle,var(--mochi-accent) 0%,transparent 72%)}',
-      D + ' #mochi-chrome .mochi-glow{opacity:.22}',
-      D + ' #mochi-chrome .mochi-glow.g2{opacity:.16}',
-      B + '[data-mochi-variant="sesame"] #mochi-chrome .mochi-glow.g1{opacity:.78;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,transparent 72%)}',
-      B + '[data-mochi-variant="sesame"] #mochi-chrome .mochi-glow.g2{opacity:.26;background:radial-gradient(circle,rgba(168,170,178,.58) 0%,transparent 72%)}',
-      D + '[data-mochi-variant="sesame"] #mochi-chrome .mochi-glow.g1{opacity:.18;background:radial-gradient(circle,rgba(255,255,255,.42) 0%,transparent 72%)}',
-      D + '[data-mochi-variant="sesame"] #mochi-chrome .mochi-glow.g2{opacity:.14;background:radial-gradient(circle,rgba(156,158,168,.38) 0%,transparent 72%)}'
+      '#mochi-chrome .mochi-glow{position:absolute;border-radius:999px;filter:blur(72px);opacity:.94;will-change:transform;transition:background 480ms ease,opacity 400ms ease}',
+      '#mochi-chrome .mochi-glow.g1{width:58vw;height:58vw;top:-18vw;left:-8vw;background:radial-gradient(circle,var(--mochi-orb-1) 0%,transparent 72%);animation:mochi-orb-drift 18s ease-in-out infinite alternate}',
+      '#mochi-chrome .mochi-glow.g2{width:54vw;height:54vw;bottom:-20vw;right:-10vw;background:radial-gradient(circle,var(--mochi-orb-2) 0%,transparent 72%);animation:mochi-orb-drift 22s ease-in-out infinite alternate-reverse}',
+      '#mochi-chrome .mochi-glow.g3{width:46vw;height:46vw;top:20vh;left:32vw;background:radial-gradient(circle,var(--mochi-orb-3) 0%,transparent 72%);animation:mochi-orb-drift 16s ease-in-out infinite alternate}',
+      '@keyframes mochi-orb-drift{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(2.2vw,1.6vh,0) scale(1.05)}}',
+      /* 剥离宿主 Tailwind transition-all / transition-transform 对 60fps JS 二阶阻尼弹簧的竞争拖拽 */
+      B + ' :is(.mochi-companion-stage,[data-testid="new-conversation-button"],[data-testid="automations-button"],button[data-testid="project-header"],[data-testid="sidebar-navigation-items"] :is(button,a),[data-testid="send-button"],[data-testid="input-cancel-button"],[data-testid="composer-footer"] button,.agy-composer-footer button,[data-testid="input-box-bottom-toolbar"] button,[data-testid="conversation-row-sidebar"],.agy-sidebar-row,.mochi-sys button,[data-testid="overview-panel"] :is(button,a,[role="button"]),[data-testid="changed-files-card"],[data-testid="changed-files-card"] button,[data-testid="cascade-system-message-toolbar"] button,[data-mochi-artifact-box="1"],[data-mochi-pill="1"],.inline-pill:not([data-mochi-artifact-title="1"]),.demo-top-btn,#' + SETTINGS_SEC_ID + ' button:not(.sw)){transition-property:background-color,border-color,color,box-shadow,opacity,filter!important;transition-duration:180ms!important;transition-timing-function:ease!important}'
     ]
 
     /* ── 3. 左侧栏 Vibrancy 磨砂、分栏热区保护与底部 Pulse 状态卡 ──── */
     var SIDEBAR = [
-      B + ' .agy-shell :is(div,aside).bg-sidebar,' + SB_COL + '{--background:transparent!important;--content:transparent!important;--card:var(--mochi-card)!important;--shell:transparent!important;--onyx-raised:var(--mochi-elev)!important;--onyx-well:var(--mochi-card)!important;--shell-canvas:transparent!important;background:var(--mochi-sidebar)!important;backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat))!important;-webkit-backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat))!important;border-right:0!important;box-shadow:none!important}',
+      B + ' .agy-shell :is(div,aside).bg-sidebar,' + SB_COL + '{--background:transparent!important;--content:transparent!important;--card:var(--mochi-card)!important;--shell:transparent!important;--onyx-raised:var(--mochi-elev)!important;--onyx-well:var(--mochi-card)!important;--shell-canvas:transparent!important;background:var(--mochi-sidebar)!important;backdrop-filter:blur(calc(var(--mochi-blur) * 1.08)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;-webkit-backdrop-filter:blur(calc(var(--mochi-blur) * 1.08)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;border-right:0!important;box-shadow:none!important}',
       B + ' [data-testid="sidebar-split"]:has(> div:nth-child(2)[data-sash-handle]) > div:first-child{border-right:1px solid var(--mochi-hair)!important}',
-      'body[data-mochi][data-mochi-demo="1"] [data-testid="conversation-list-sidebar"]{background:var(--mochi-sidebar)!important;backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat))!important;-webkit-backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat))!important;border-right:1px solid var(--mochi-hair)!important}',
+      'body[data-mochi][data-mochi-demo="1"] [data-testid="conversation-list-sidebar"]{background:var(--mochi-sidebar)!important;backdrop-filter:blur(calc(var(--mochi-blur) * 1.08)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;-webkit-backdrop-filter:blur(calc(var(--mochi-blur) * 1.08)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;border-right:1px solid var(--mochi-hair)!important}',
       SB_COL + ' > *,' + SB_COL + ' :is([data-mochi-sb-wrap="1"],[data-mochi-sb-stack="1"],aside,nav,header,footer,[data-testid="conversation-list-sidebar"]){background:transparent!important;border-right:0!important}',
       /* 保留 [data-sash-handle] 与 [data-testid="tiling-splitter"] 原生拖拽热区 */
       B + ' :is([data-testid="sidebar-split"],[data-testid="aux-pane-split"]) > div:nth-child(2):not([data-sash-handle]){width:1px!important;min-width:1px!important;background:var(--mochi-hair)!important;border:0!important;box-shadow:none!important}',
@@ -512,24 +612,24 @@
       '.mochi-brand-flow .m-badge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:rgba(var(--mochi-accent-rgb),.14);color:var(--mochi-accent-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}',
       '.mochi-brand-flow .m-badge i{width:6px;height:6px;border-radius:999px;background:var(--mochi-accent);display:inline-block}',
       /* 新建对话：圆润奶冻浮卡 */
-      B + ' [data-testid="new-conversation-button"]{border-radius:16px!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-elev)!important;box-shadow:var(--mochi-spec)!important;color:var(--mochi-ink)!important;font-weight:600!important;transition:box-shadow 200ms ease,background-color 180ms ease!important}',
+      B + ' [data-testid="new-conversation-button"]{position:relative!important;border-radius:16px!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-elev)!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(calc(var(--mochi-blur) * 0.75)) saturate(var(--mochi-sat))!important;-webkit-backdrop-filter:blur(calc(var(--mochi-blur) * 0.75)) saturate(var(--mochi-sat))!important;color:var(--mochi-ink)!important;font-weight:600!important}',
       B + ' [data-testid="new-conversation-button"]:hover{box-shadow:var(--mochi-spec),0 0 0 2px rgba(var(--mochi-accent-rgb),.14)!important}',
       B + ' [data-testid="new-conversation-button"] kbd{font-family:var(--mochi-mono)!important;font-size:10.5px!important;background:rgba(var(--mochi-accent-rgb),.10)!important;border:0!important;border-radius:6px!important;padding:1px 6px!important;color:var(--mochi-muted)!important}',
       /* 导航与项目头 */
-      B + ' :is([data-testid="automations-button"],[data-testid="sidebar-navigation-items"] a,[data-testid="sidebar-navigation-items"] button:not([data-testid="new-conversation-button"])){border-radius:12px!important;border:1px solid transparent!important;transition:background-color 160ms ease!important}',
-      B + ' :is([data-testid="automations-button"],[data-testid="sidebar-navigation-items"] a,[data-testid="sidebar-navigation-items"] button:not([data-testid="new-conversation-button"])):hover{background:rgba(var(--mochi-accent-rgb),.09)!important}',
+      B + ' :is([data-testid="automations-button"],[data-testid="sidebar-navigation-items"] a,[data-testid="sidebar-navigation-items"] button:not([data-testid="new-conversation-button"])){border-radius:12px!important;border:1px solid transparent!important}',
+      B + ' :is([data-testid="automations-button"],[data-testid="sidebar-navigation-items"] a,[data-testid="sidebar-navigation-items"] button:not([data-testid="new-conversation-button"])):hover{background:rgba(var(--mochi-accent-rgb),.10)!important}',
       B + ' button[data-testid="project-header"]{color:var(--mochi-muted)!important;font-weight:600!important;font-size:11px!important;background:transparent!important;border-radius:10px!important}',
       B + ' button[data-testid="project-header"]:hover{background:rgba(var(--mochi-accent-rgb),.07)!important}',
       /* 会话列表未读圆点与圆润选中态 */
-      B + ' :is([data-testid="conversation-row-sidebar"],.agy-sidebar-row){border-radius:13px!important;border:1px solid transparent!important;transition:background-color 160ms ease,border-color 160ms ease,box-shadow 180ms ease!important}',
-      B + ' :is([data-testid="conversation-row-sidebar"],.agy-sidebar-row):not([data-selected="true"]):hover{background:rgba(var(--mochi-accent-rgb),.08)!important}',
+      B + ' :is([data-testid="conversation-row-sidebar"],.agy-sidebar-row){border-radius:13px!important;border:1px solid transparent!important}',
+      B + ' :is([data-testid="conversation-row-sidebar"],.agy-sidebar-row):not([data-selected="true"]):hover{background:rgba(var(--mochi-accent-rgb),.09)!important}',
       B + ' :is([data-testid="conversation-row-sidebar"],.agy-sidebar-row):not([data-selected="true"]) :is(span,div):not([data-testid="status-loading-spinner"]):has(> :is(span,div):empty:only-child){background:rgba(var(--mochi-accent-rgb),.18)!important;border-radius:999px!important}',
       B + ' :is([data-testid="conversation-row-sidebar"],.agy-sidebar-row):not([data-selected="true"]) :is(span,div):not([data-testid="status-loading-spinner"]) > :is(span,div):empty:only-child,' +
       B + ' :is([data-testid="conversation-row-sidebar"],.agy-sidebar-row) [data-agent-state-dot]{background:var(--mochi-accent)!important;border-radius:999px!important}',
       H + ' ' + B + ' :is([data-testid="conversation-row-sidebar"][data-selected="true"],.agy-sidebar-row[data-selected="true"],[data-testid="sidebar-navigation-items"] [aria-current="page"],[data-testid="sidebar-navigation-items"] [data-selected="true"]){background:var(--mochi-elev)!important;color:var(--mochi-ink)!important;border:1px solid var(--mochi-rim)!important;box-shadow:var(--mochi-spec)!important;font-weight:600!important;--row-bg:var(--mochi-elev)!important;--sidebar-muted:var(--mochi-elev)!important}',
       B + ' :is(.agy-sidebar-row .agy-row-actions,[data-testid="conversation-row-sidebar"] .agy-row-actions){background:none!important;background-image:none!important}',
-      /* 底部白桃奶冻毛玻璃状态卡（黄金两行：首行 4 枚等宽 Pulse 胶囊，次行左雷达右设置+时钟） */
-      '.mochi-sys{margin:8px 10px 10px;padding:9px 10px;border-radius:18px;background:var(--mochi-card);border:1px solid var(--mochi-rim);box-shadow:var(--mochi-spec);backdrop-filter:blur(calc(var(--mochi-blur) * 0.85)) saturate(var(--mochi-sat));-webkit-backdrop-filter:blur(calc(var(--mochi-blur) * 0.85)) saturate(var(--mochi-sat));display:flex;flex-direction:column;gap:7px;font-size:11px;user-select:none;flex-shrink:0}',
+      /* 底部毛玻璃状态卡（黄金两行：首行 4 枚等宽 Pulse 胶囊，次行左雷达右设置+时钟） */
+      '.mochi-sys{position:relative;margin:8px 10px 10px;padding:9px 10px;border-radius:18px;background:var(--mochi-card);border:1px solid var(--mochi-rim);box-shadow:var(--mochi-spec);backdrop-filter:blur(calc(var(--mochi-blur) * 0.9)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast));-webkit-backdrop-filter:blur(calc(var(--mochi-blur) * 0.9)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast));display:flex;flex-direction:column;gap:7px;font-size:11px;user-select:none;flex-shrink:0}',
       '.mochi-sys [hidden]{display:none!important}',
       '.mochi-sys .r{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}',
       '.mochi-sys .mochi-pulse{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%}',
@@ -562,17 +662,21 @@
       HOME + ' [data-testid="home-greeting"]:has(> .mochi-companion) .home-greeting-mark{display:none!important}',
       HOME + ' [data-testid="home-greeting"] :is(h1,.home-greeting-title){margin:4px 0 2px!important;font-family:var(--mochi-zh)!important;font-size:clamp(22px,3.2vh,30px)!important;font-weight:700!important;letter-spacing:-0.01em!important;color:var(--mochi-ink)!important}',
       '.mochi-companion{position:relative;display:flex;flex-direction:column;align-items:center;margin-bottom:4px;user-select:none}',
-      '.mochi-companion-stage{position:relative;width:104px;height:94px;display:grid;place-items:center;cursor:pointer;animation:mochi-float 4.2s ease-in-out infinite}',
-      '.mochi-companion-stage svg{width:92px;height:92px;overflow:visible}',
+      /* 关键修复：将呼吸漂浮 @keyframes 移到内部 svg 上，确保外层 .mochi-companion-stage 的二阶弹簧 transform 永不被 CSS 动画覆盖！ */
+      '.mochi-companion-stage{position:relative;width:108px;height:98px;display:grid;place-items:center;cursor:pointer;will-change:transform}',
+      '.mochi-companion-stage svg{width:94px;height:94px;overflow:visible;animation:mochi-float 4.2s ease-in-out infinite}',
       '.mochi-companion-bubble{position:absolute;top:-6px;right:-66px;padding:4px 10px;border-radius:14px 14px 14px 4px;background:var(--mochi-elev);border:1px solid var(--mochi-rim);box-shadow:var(--mochi-spec);font-size:11px;color:var(--mochi-ink);white-space:nowrap;opacity:0;transform:translateY(6px) scale(.82);pointer-events:none;transition:opacity 180ms ease,transform 360ms var(--mochi-spring)}',
       '.mochi-companion-bubble[data-show="1"]{opacity:1;transform:translateY(0) scale(1)}',
       '.mochi-hero-sub{margin-top:2px;font-size:12.5px;color:var(--mochi-muted);letter-spacing:.01em}',
       '@keyframes mochi-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}',
-      /* 圆润毛玻璃输入框：将 backdrop-filter 与边框放到 ::before 伪元素上，严防父级创建 fixed 包含块困死内部 antigravity-pulse 详情弹窗！ */
+      /* 圆润毛玻璃输入框：将 backdrop-filter 与折射流光放到 ::before / ::after 伪元素上，严防父级创建 fixed 包含块困死内部 antigravity-pulse 详情弹窗！ */
       B + ' :is(#antigravity\\.agentSidePanelInputBox,[data-testid="agent-input-box"]){background:transparent!important;border:0!important;box-shadow:none!important}',
       B + ' :is(#antigravity\\.agentSidePanelInputBox,[data-testid="agent-input-box"])[data-mochi-seasonal-host="1"]{position:relative!important;overflow:visible!important}',
       B + ' :is(.surface-composer-card,[data-mochi-composer="1"]){position:relative!important;border-radius:var(--mochi-r-card)!important;padding:12px 15px 10px!important;border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:none!important;overflow:visible!important}',
-      B + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{content:""!important;position:absolute!important;inset:0!important;border-radius:var(--mochi-r-card)!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-card)!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat))!important;-webkit-backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat))!important;pointer-events:none!important;z-index:0!important;transition:box-shadow 240ms ease,border-color 220ms ease!important}',
+      B + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{content:""!important;position:absolute!important;inset:0!important;border-radius:var(--mochi-r-card)!important;border:1px solid var(--mochi-rim)!important;background:radial-gradient(220px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.24) 0%,transparent 70%),var(--mochi-card)!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;-webkit-backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;pointer-events:none!important;z-index:0!important;transition:box-shadow 240ms ease,border-color 220ms ease!important}',
+      D + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{background:radial-gradient(220px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.08) 0%,transparent 70%),var(--mochi-card)!important}',
+      B_CANDY + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{background:radial-gradient(260px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.62) 0%,rgba(146,222,255,.22) 40%,transparent 74%),linear-gradient(135deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,.05) 52%,rgba(214,244,255,.24) 100%),var(--mochi-card)!important}',
+      D_CANDY + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{background:radial-gradient(260px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.26) 0%,rgba(128,196,255,.16) 40%,transparent 74%),linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.02) 52%,rgba(150,139,255,.12) 100%),var(--mochi-card)!important}',
       B + ' :is(.surface-composer-card,[data-mochi-composer="1"]):focus-within::before{box-shadow:var(--mochi-spec),0 0 0 3px rgba(var(--mochi-accent-rgb),.20)!important;border-color:rgba(var(--mochi-accent-rgb),.42)!important}',
       B + ' .surface-composer-card > div:not([data-testid="holiday-frost-overlay"]):not([data-testid*="seasonal-"]):not([data-testid*="festive-"]),' + B + ' .surface-composer-card :is(.agy-composer-footer,[data-testid="composer-footer"]){background:transparent!important;border:0!important;box-shadow:none!important;position:relative;z-index:1}',
       B + ' .surface-composer-card > [data-testid="holiday-frost-overlay"]{border-radius:var(--mochi-r-card)!important;overflow:hidden!important;opacity:.42!important;z-index:0!important;pointer-events:none!important}',
@@ -596,37 +700,44 @@
       B + ' .agy-takeover-card{border:0!important;background:transparent!important;box-shadow:none!important}'
     ]
 
-    /* ── 5. 对话流气泡、多介质胶囊与白桃奶冻盒 Artifact 交付卡 ──────── */
+    /* ── 5. 对话流气泡、多介质胶囊、Artifact 交付卡与液态玻璃糖棱镜流光 ── */
     var FLOW = [
       CV + ' .agy-user-bubble-frame{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}',
-      CV + ' :is([data-testid="user-message-bubble"],.agy-user-bubble){border-radius:var(--mochi-r-bubble) var(--mochi-r-bubble) 6px var(--mochi-r-bubble)!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-bubble)!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(20px) saturate(var(--mochi-sat))!important;color:var(--mochi-ink)!important}',
+      CV + ' :is([data-testid="user-message-bubble"],.agy-user-bubble){position:relative!important;border-radius:var(--mochi-r-bubble) var(--mochi-r-bubble) 6px var(--mochi-r-bubble)!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-bubble)!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(22px) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;-webkit-backdrop-filter:blur(22px) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;color:var(--mochi-ink)!important}',
       /* 代码块与行内代码 */
       CV + ' :is(pre,code,.code-block,.code-line){font-family:var(--mochi-mono)!important}',
-      CV + ' pre{margin:10px 0!important;padding:12px 14px!important;border-radius:18px!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-card)!important;box-shadow:var(--mochi-spec)!important;overflow-x:auto}',
-      CV + ' pre:has(> div){margin:10px 0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}',
-      CV + ' pre > div{border-radius:18px!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-card)!important;box-shadow:var(--mochi-spec)!important;overflow:hidden!important}',
+      CV + ' pre{margin:10px 0!important;padding:12px 14px!important;border-radius:18px!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-card)!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(20px) saturate(var(--mochi-sat))!important;-webkit-backdrop-filter:blur(20px) saturate(var(--mochi-sat))!important;overflow-x:auto}',
+      CV + ' pre:has(> div){margin:10px 0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible!important}',
+      CV + ' pre > div{border-radius:18px!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-card)!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(20px) saturate(var(--mochi-sat))!important;-webkit-backdrop-filter:blur(20px) saturate(var(--mochi-sat))!important;overflow:hidden!important}',
       CV + ' pre > div > div:first-child{border-bottom:1px solid var(--mochi-hair)!important;background:rgba(var(--mochi-accent-rgb),.07)!important;padding:6px 14px!important;font-family:var(--mochi-mono)!important;font-size:11px!important;color:var(--mochi-ink-soft)!important}',
       CV + ' code:not(pre code):not([data-mochi-pill-wrap="1"]):not([data-mochi-pill="1"] code){border:0!important;border-radius:7px!important;background:rgba(var(--mochi-accent-rgb),.11)!important;color:var(--mochi-accent-ink)!important;padding:1.5px 6px!important;font-size:.87em!important}',
       CV + ' code[data-mochi-pill-wrap="1"],' + CV + ' [data-mochi-pill="1"] code,' + CV + ' pre code{border:0!important;background:transparent!important;padding:0!important;font-size:inherit!important;color:inherit!important}',
-      /* 行内多介质胶囊（圆润糖果/奶油分阶） */
-      CV + ' :is([data-mochi-pill="1"],[data-testid="entity-pill"],[data-testid="resource-link"],.inline-pill):not([data-mochi-artifact-title="1"]){display:inline-flex!important;align-items:center!important;gap:5px!important;height:23px!important;line-height:21px!important;padding:0 10px 0 8px!important;margin:1.5px 2px!important;vertical-align:-2px;border-radius:999px!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-elev)!important;box-shadow:var(--mochi-spec)!important;color:var(--mochi-ink)!important;font-family:var(--mochi-mono)!important;font-size:11.5px!important;font-weight:500!important;text-decoration:none!important;transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease}',
-      CV + ' [data-mochi-pill="1"]:is([data-mochi-kind="media"],[data-mochi-kind="audio"]){background:linear-gradient(135deg,var(--mochi-accent),var(--mochi-accent-2))!important;border-color:transparent!important;color:var(--mochi-send-ink)!important;font-weight:600!important}',
+      /* 行内多介质胶囊（轻盈微高光柔影，去除沉重卡片黑影） */
+      CV + ' :is([data-mochi-pill="1"],[data-testid="entity-pill"],[data-testid="resource-link"],.inline-pill):not([data-mochi-artifact-title="1"]){display:inline-flex!important;align-items:center!important;gap:5px!important;height:23px!important;line-height:21px!important;padding:0 10px 0 8px!important;margin:1.5px 2px!important;vertical-align:-2px;border-radius:999px!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-elev)!important;box-shadow:var(--mochi-pill-spec)!important;color:var(--mochi-ink)!important;font-family:var(--mochi-mono)!important;font-size:11.5px!important;font-weight:500!important;text-decoration:none!important}',
+      CV + ' [data-mochi-pill="1"]:is([data-mochi-kind="media"],[data-mochi-kind="audio"]){background:linear-gradient(135deg,var(--mochi-accent),var(--mochi-accent-2))!important;border-color:transparent!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.48),0 3px 9px -2px rgba(var(--mochi-accent-rgb),.28)!important;color:var(--mochi-send-ink)!important;font-weight:600!important}',
       CV + ' [data-mochi-pill="1"]:is([data-mochi-kind="media"],[data-mochi-kind="audio"]) *{color:var(--mochi-send-ink)!important}',
       CV + ' [data-mochi-pill="1"][data-mochi-kind="image"]{border-color:rgba(var(--mochi-accent-rgb),.36)!important;background:var(--mochi-elev)!important;color:var(--mochi-accent-ink)!important;font-weight:600!important}',
       CV + ' [data-mochi-pill="1"][data-mochi-kind="doc"]{border-style:dashed!important;border-color:var(--mochi-hair-strong)!important;font-family:var(--mochi-zh)!important}',
       /* 修改文件总结卡 */
-      CV + ' [data-testid="changed-files-card"]{padding:0!important;margin:10px 0!important;border-radius:18px!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-card)!important;box-shadow:var(--mochi-spec)!important;overflow:hidden!important}',
+      CV + ' [data-testid="changed-files-card"]{padding:0!important;margin:10px 0!important;border-radius:18px!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-card)!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(20px) saturate(var(--mochi-sat))!important;-webkit-backdrop-filter:blur(20px) saturate(var(--mochi-sat))!important;overflow:hidden!important}',
       CV + ' [data-testid="changed-files-card"] > div,' + CV + ' [data-testid="changed-files-card"] > div > div,' + CV + ' [data-testid="changed-files-card-header"]{border:0!important;background:transparent!important;box-shadow:none!important;margin:0!important}',
       CV + ' [data-testid="changed-files-card-header"]{padding:9px 14px!important;font-size:12px!important;color:var(--mochi-ink)!important}',
       CV + ' :is([data-testid="changed-files-card-review"],[data-testid="changed-files-card"] button){height:26px!important;padding:0 12px!important;border-radius:999px!important;border:0!important;background:rgba(var(--mochi-accent-rgb),.14)!important;color:var(--mochi-accent-ink)!important;font-weight:600!important;font-size:11.5px!important;box-shadow:none!important}',
       CV + ' :is([data-testid="changed-files-card-review"],[data-testid="changed-files-card"] button):hover{background:var(--mochi-accent)!important;color:var(--mochi-send-ink)!important}',
-      /* 核心 Artifact 交付卡：白桃奶冻为「奶冻软垫盒装」，晴空云朵为「macOS Quick Look 通透窗」（流式眉栏 order:-10 物理防重叠 + 精确保留 button/div 纵向栈） */
-      CV + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){position:relative!important;isolation:isolate!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:0!important;margin:14px 0!important;padding:18px 20px 18px 20px!important;border-radius:var(--mochi-r-card)!important;border:1px solid var(--mochi-rim)!important;background:rgba(var(--mochi-accent-rgb),.09)!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat))!important;-webkit-backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat))!important;text-align:left!important;cursor:pointer!important}',
-      CV_CLOUD + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){background:var(--mochi-elev)!important;padding:15px 18px 16px!important}',
+      /* 核心 Artifact 交付卡：白桃/芝麻为「双层软垫盒装」，晴空云朵为「Quick Look 通透窗」，液态玻璃糖为「单层高折射棱镜水晶盒」 */
+      CV + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){position:relative!important;isolation:isolate!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:0!important;margin:14px 0!important;padding:18px 20px 18px 20px!important;border-radius:var(--mochi-r-card)!important;border:1px solid var(--mochi-rim)!important;background:rgba(var(--mochi-accent-rgb),.09)!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;-webkit-backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;text-align:left!important;cursor:pointer!important}',
+      CV_SINGLE_ART + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){background:var(--mochi-elev)!important;padding:15px 18px 16px!important}',
       CV + ' [data-mochi-artifact-box="1"] > :not(.mochi-art-frame){position:relative!important;z-index:1!important}',
-      CV + ' .mochi-art-frame{position:absolute!important;inset:6px!important;border-radius:calc(var(--mochi-r-card) - 6px)!important;background:var(--mochi-elev)!important;border:1px solid var(--mochi-rim)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.88),0 4px 14px rgba(18,18,22,.06)!important;pointer-events:none!important;z-index:0!important}',
-      CV_CLOUD + ' .mochi-art-frame{display:none!important}',
-      D + ' .mochi-art-frame{box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 6px 16px rgba(0,0,0,.30)!important}',
+      CV + ' .mochi-art-frame{position:absolute!important;inset:6px!important;border-radius:calc(var(--mochi-r-card) - 6px)!important;background:radial-gradient(200px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.32) 0%,transparent 70%),var(--mochi-elev)!important;border:1px solid var(--mochi-rim)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.90),0 4px 14px -2px rgba(18,18,22,.05)!important;pointer-events:none!important;z-index:0!important}',
+      CV_SINGLE_ART + ' .mochi-art-frame{display:none!important}',
+      D + ' .mochi-art-frame{background:radial-gradient(200px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.08) 0%,transparent 70%),var(--mochi-elev)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 6px 16px -4px rgba(0,0,0,.28)!important}',
+      /* 04 液态玻璃糖（candy）：鼠标跟随透镜流光底色 + 1.5px 镂空棱镜折射亮边（mask-composite: exclude） */
+      B_CANDY + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){background:radial-gradient(240px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.64) 0%,rgba(146,222,255,.22) 38%,transparent 72%),linear-gradient(135deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.04) 52%,rgba(214,244,255,.24) 100%),var(--mochi-elev)!important}',
+      D_CANDY + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){background:radial-gradient(240px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.24) 0%,rgba(128,196,255,.16) 40%,transparent 72%),linear-gradient(135deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.02) 52%,rgba(150,139,255,.12) 100%),var(--mochi-elev)!important}',
+      B_CANDY + ' :is([data-testid="user-message-bubble"],.agy-user-bubble){background:radial-gradient(180px circle at var(--mochi-mx,75%) var(--mochi-my,0%),rgba(255,255,255,.52) 0%,transparent 70%),var(--mochi-bubble)!important}',
+      D_CANDY + ' :is([data-testid="user-message-bubble"],.agy-user-bubble){background:radial-gradient(180px circle at var(--mochi-mx,75%) var(--mochi-my,0%),rgba(255,255,255,.18) 0%,transparent 70%),var(--mochi-bubble)!important}',
+      B_CANDY + ' :is(.surface-composer-card,[data-mochi-composer="1"],[data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card,[data-testid="user-message-bubble"],.agy-user-bubble,[data-testid="new-conversation-button"],.mochi-sys,#' + SETTINGS_SEC_ID + ')::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;padding:1.5px!important;background:radial-gradient(190px circle at var(--mochi-mx,28%) var(--mochi-my,0%),rgba(255,255,255,1) 0%,rgba(126,222,255,.78) 38%,transparent 74%),linear-gradient(135deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.18) 45%,rgba(186,232,255,.68) 100%)!important;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0)!important;-webkit-mask-composite:xor!important;mask-composite:exclude!important;pointer-events:none!important;z-index:2!important}',
+      D_CANDY + ' :is(.surface-composer-card,[data-mochi-composer="1"],[data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card,[data-testid="user-message-bubble"],.agy-user-bubble,[data-testid="new-conversation-button"],.mochi-sys,#' + SETTINGS_SEC_ID + ')::after{background:radial-gradient(190px circle at var(--mochi-mx,28%) var(--mochi-my,0%),rgba(255,255,255,.72) 0%,rgba(120,218,255,.50) 38%,transparent 74%),linear-gradient(135deg,rgba(255,255,255,.46) 0%,rgba(255,255,255,.08) 46%,rgba(150,139,255,.36) 100%)!important}',
       CV + ' .mochi-art-eyebrow{order:-10!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important;margin:0 0 8px 0!important;pointer-events:none!important;user-select:none!important}',
       CV + ' .mochi-art-eyebrow-l{display:inline-flex;align-items:center;gap:7px}',
       CV + ' .mochi-art-dots{display:none;align-items:center;gap:4px}',
@@ -688,7 +799,7 @@
       /* Tiny Mochi 设置分节（自带关闭态 fallback 色值与折叠收起规则，保证与其它主题同屏共存时开关与边框始终清晰） */
       ':is(html,body):not([data-mochi]):not([data-mochi-root]) #' + SETTINGS_SEC_ID + '{--mochi-card:rgba(128,128,138,.06);--mochi-elev:rgba(255,255,255,.92);--mochi-ink:inherit;--mochi-muted:rgba(120,120,130,.86);--mochi-hair:rgba(125,125,135,.16);--mochi-hair-strong:rgba(125,125,135,.34);--mochi-rim:rgba(125,125,135,.24);--mochi-spec:none;--mochi-accent:#ff7e6b;--mochi-accent-ink:#c25645;--mochi-accent-rgb:255,126,107;--mochi-send-ink:#ffffff;--mochi-blur:16px;--mochi-sat:140%;--mochi-spring:cubic-bezier(0.34,1.56,0.64,1)}',
       ':is(html.dark,body.dark,html[data-theme="dark"],body[data-hos-theme="dark"]):not([data-mochi]):not([data-mochi-root]) #' + SETTINGS_SEC_ID + '{--mochi-card:rgba(255,255,255,.04);--mochi-elev:rgba(36,36,40,.92);--mochi-muted:rgba(180,180,190,.76);--mochi-hair:rgba(255,255,255,.12);--mochi-hair-strong:rgba(255,255,255,.28);--mochi-rim:rgba(255,255,255,.18);--mochi-accent-ink:#ffa99b}',
-      '#' + SETTINGS_SEC_ID + '{margin-top:22px;padding:18px 20px;border-radius:20px;background:var(--mochi-card);border:1px solid var(--mochi-rim);box-shadow:var(--mochi-spec);backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat));transition:box-shadow 260ms ease}',
+      '#' + SETTINGS_SEC_ID + '{position:relative;margin-top:22px;padding:18px 20px;border-radius:20px;background:var(--mochi-card);border:1px solid var(--mochi-rim);box-shadow:var(--mochi-spec);backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast));-webkit-backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast));transition:box-shadow 260ms ease}',
       '#' + SETTINGS_SEC_ID + '[data-skin-off="1"] .mochi-sec-more{display:none!important}',
       '#' + SETTINGS_SEC_ID + '[data-skin-off="1"]{padding:14px 18px}',
       '#' + SETTINGS_SEC_ID + '[data-mochi-flash="1"]{box-shadow:var(--mochi-spec),0 0 0 3px rgba(var(--mochi-accent-rgb),.36)}',
@@ -704,9 +815,9 @@
       '#' + SETTINGS_SEC_ID + ' .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:999px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform 320ms var(--mochi-spring),background-color 180ms ease}',
       '#' + SETTINGS_SEC_ID + ' .sw[aria-checked="true"]{background:var(--mochi-accent)}',
       '#' + SETTINGS_SEC_ID + ' .sw[aria-checked="true"]::after{transform:translateX(18px);background:var(--mochi-send-ink)}',
-      '#' + SETTINGS_SEC_ID + ' .mochi-seg{display:inline-flex;gap:3px;padding:3px;border-radius:12px;background:rgba(var(--mochi-accent-rgb),.08);border:1px solid var(--mochi-hair);flex-shrink:0}',
-      '#' + SETTINGS_SEC_ID + ' .mochi-seg button{border:0;background:transparent;color:var(--mochi-muted);padding:4px 11px;border-radius:9px;font-size:12px;white-space:nowrap;cursor:pointer;transition:background-color 180ms ease,color 180ms ease}',
-      '#' + SETTINGS_SEC_ID + ' .mochi-seg button[aria-checked="true"]{background:var(--mochi-elev);color:var(--mochi-ink);box-shadow:0 2px 6px rgba(0,0,0,.08);font-weight:600}',
+      '#' + SETTINGS_SEC_ID + ' .mochi-seg{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;padding:3px;border-radius:12px;background:rgba(var(--mochi-accent-rgb),.08);border:1px solid var(--mochi-hair);flex-shrink:0}',
+      '#' + SETTINGS_SEC_ID + ' .mochi-seg button{border:0;background:transparent;color:var(--mochi-muted);padding:4px 9px;border-radius:9px;font-size:11.5px;white-space:nowrap;cursor:pointer}',
+      '#' + SETTINGS_SEC_ID + ' .mochi-seg button[aria-checked="true"]{background:var(--mochi-elev);color:var(--mochi-ink);box-shadow:var(--mochi-pill-spec,0 2px 6px rgba(0,0,0,.08));font-weight:600}',
       '#' + SETTINGS_SEC_ID + ' .mochi-cp{display:inline-flex;align-items:center;gap:6px}',
       '#' + SETTINGS_SEC_ID + ' .mochi-cp-swatch{position:relative;width:28px;height:28px;border-radius:10px;border:1px solid var(--mochi-rim);box-shadow:var(--mochi-spec);overflow:hidden;cursor:pointer;display:inline-block}',
       '#' + SETTINGS_SEC_ID + ' .mochi-cp-fill{position:absolute;inset:0;display:block}',
@@ -854,9 +965,13 @@
     var started = false
     var destroyed = false
 
-    /* ── 轻量内置物理弹簧状态表 ────────────────────────────────────── */
+    /* ── 轻量内置物理弹簧状态表（悬停 Q 弹浮起 + 按压微扁蓄力 + 松手过冲回弹） ── */
     var activeSprings = []
+    var hoveredTarget = null
     var pressedTarget = null
+    var glareRaf = 0
+    var pendingGlareEvent = null
+    var glareTouchedNodes = []
 
     function findSpringEntry(node) {
       for (var i = 0; i < activeSprings.length; i++) {
@@ -870,22 +985,56 @@
       var t = elNode.closest(
         '.mochi-companion-stage,' +
         '[data-testid="new-conversation-button"],' +
+        '[data-testid="automations-button"],' +
+        'button[data-testid="project-header"],' +
         '[data-testid="sidebar-navigation-items"] button,' +
+        '[data-testid="sidebar-navigation-items"] a,' +
         '[data-testid="send-button"],' +
         '[data-testid="input-cancel-button"],' +
         '[data-testid="composer-footer"] button,' +
         '.agy-composer-footer button,' +
+        '[data-testid="input-box-bottom-toolbar"] button,' +
         '[data-testid="conversation-row-sidebar"],' +
         '.agy-sidebar-row,' +
         '.mochi-sys button,' +
         '[data-testid="overview-panel"] button,' +
         '[data-testid="changed-files-card"] button,' +
+        '[data-testid="changed-files-card"],' +
         '[data-testid="cascade-system-message-toolbar"] button,' +
         '[data-mochi-artifact-box="1"],' +
         '[data-mochi-pill="1"],' +
+        '.inline-pill:not([data-mochi-artifact-title="1"]),' +
+        '.demo-top-btn,' +
         '#' + SETTINGS_SEC_ID + ' button'
       )
-      return t || null
+      if (!t) return null
+      /* 严禁让输入框父级本身产生 transform，保护内部 antigravity-pulse fixed 浮层包含块 */
+      if (t.classList && t.classList.contains('surface-composer-card')) return null
+      if (t.hasAttribute && t.hasAttribute('data-mochi-composer')) return null
+      return t
+    }
+
+    function getSpringProfile(node) {
+      if (!node) return null
+      if (node.classList && node.classList.contains('mochi-companion-stage')) {
+        return { hoverX: 1.08, hoverYScale: 1.08, hoverY: -4.5, hoverImpulse: 0.42, squashX: 1.24, squashY: 0.78, pressY: 3.5, popImpulse: 2.85 }
+      }
+      if (
+        (node.hasAttribute && node.hasAttribute('data-mochi-artifact-box')) ||
+        (node.getAttribute && node.getAttribute('data-testid') === 'changed-files-card')
+      ) {
+        return { hoverX: 1.014, hoverYScale: 1.014, hoverY: -2.4, hoverImpulse: 0.16, squashX: 1.024, squashY: 0.968, pressY: 2.0, popImpulse: 0.98 }
+      }
+      var tid = node.getAttribute ? (node.getAttribute('data-testid') || '') : ''
+      if (
+        tid === 'conversation-row-sidebar' ||
+        tid === 'automations-button' ||
+        tid === 'project-header' ||
+        (node.classList && node.classList.contains('agy-sidebar-row'))
+      ) {
+        return { hoverX: 1.02, hoverYScale: 1.02, hoverY: -1.2, hoverImpulse: 0.22, squashX: 1.036, squashY: 0.942, pressY: 1.5, popImpulse: 1.18 }
+      }
+      return { hoverX: 1.042, hoverYScale: 1.042, hoverY: -1.8, hoverImpulse: 0.30, squashX: 1.064, squashY: 0.906, pressY: 2.5, popImpulse: 1.55 }
     }
 
     function stepSpringLoop() {
@@ -914,14 +1063,27 @@
           'translate3d(0,' + sp.y.toFixed(2) + 'px,0) scale(' + sp.sx.toFixed(4) + ',' + sp.sy.toFixed(4) + ')'
         )
         var settled =
-          Math.abs(sp.tx - sp.sx) < 0.001 &&
-          Math.abs(sp.ty - sp.sy) < 0.001 &&
-          Math.abs(sp.tyPos - sp.y) < 0.05 &&
-          Math.abs(sp.vx) < 0.006 &&
-          Math.abs(sp.vy) < 0.006 &&
-          Math.abs(sp.vPos) < 0.06
+          Math.abs(sp.tx - sp.sx) < 0.0008 &&
+          Math.abs(sp.ty - sp.sy) < 0.0008 &&
+          Math.abs(sp.tyPos - sp.y) < 0.04 &&
+          Math.abs(sp.vx) < 0.005 &&
+          Math.abs(sp.vy) < 0.005 &&
+          Math.abs(sp.vPos) < 0.05
         if (settled) {
-          if (sp.tx === 1 && sp.ty === 1 && sp.tyPos === 0) sp.el.style.removeProperty('transform')
+          sp.sx = sp.tx
+          sp.sy = sp.ty
+          sp.y = sp.tyPos
+          sp.vx = 0
+          sp.vy = 0
+          sp.vPos = 0
+          if (sp.tx === 1 && sp.ty === 1 && sp.tyPos === 0) {
+            sp.el.style.removeProperty('transform')
+          } else {
+            sp.el.style.setProperty(
+              'transform',
+              'translate3d(0,' + sp.y.toFixed(2) + 'px,0) scale(' + sp.sx.toFixed(4) + ',' + sp.sy.toFixed(4) + ')'
+            )
+          }
         } else {
           nextList.push(sp)
         }
@@ -932,7 +1094,7 @@
       }
     }
 
-    function pushSpringState(node, tx, ty, tyPos, vyImpulse) {
+    function pushSpringState(node, tx, ty, tyPos, vyImpulse, isPress) {
       if (!node || S.reduceMotion) return
       var sp = findSpringEntry(node)
       if (!sp) {
@@ -942,9 +1104,15 @@
       sp.tx = tx
       sp.ty = ty
       sp.tyPos = tyPos
-      if (vyImpulse) {
+      if (isPress) {
+        /* 按压瞬间清掉反向残余上升速度，赋予紧实跟手的下压初速度 */
+        sp.vx = Math.max(0, sp.vx) + 0.16
+        sp.vy = Math.min(0, sp.vy) - 0.32
+        sp.vPos = Math.max(0, sp.vPos) + 7
+      } else if (vyImpulse) {
         sp.vy += vyImpulse
-        sp.vx -= vyImpulse * 0.42
+        sp.vx -= vyImpulse * 0.45
+        sp.vPos -= vyImpulse * 11
       }
       if (!springRaf && win.requestAnimationFrame) {
         springRaf = win.requestAnimationFrame(stepSpringLoop)
@@ -958,21 +1126,93 @@
           activeSprings[i].el.style.removeProperty('transform')
         }
       }
+      if (hoveredTarget && hoveredTarget.style && hoveredTarget.style.removeProperty) {
+        hoveredTarget.style.removeProperty('transform')
+      }
+      if (pressedTarget && pressedTarget.style && pressedTarget.style.removeProperty) {
+        pressedTarget.style.removeProperty('transform')
+      }
       activeSprings = []
+      hoveredTarget = null
       pressedTarget = null
+    }
+
+    function clearAllGlare() {
+      if (glareRaf && win.cancelAnimationFrame) { win.cancelAnimationFrame(glareRaf); glareRaf = 0 }
+      pendingGlareEvent = null
+      for (var i = 0; i < glareTouchedNodes.length; i++) {
+        var n = glareTouchedNodes[i]
+        if (n && n.style && n.style.removeProperty) {
+          n.style.removeProperty('--mochi-mx')
+          n.style.removeProperty('--mochi-my')
+        }
+      }
+      glareTouchedNodes = []
+    }
+
+    function onGlarePointerMove(e) {
+      if (!started || !S.enabled || S.reduceMotion || !e || !e.target) return
+      pendingGlareEvent = e
+      if (!glareRaf && win.requestAnimationFrame) {
+        glareRaf = win.requestAnimationFrame(function () {
+          glareRaf = 0
+          var ev = pendingGlareEvent
+          pendingGlareEvent = null
+          if (!ev || !ev.target || typeof ev.target.closest !== 'function') return
+          var surface = ev.target.closest(
+            '.surface-composer-card,[data-mochi-composer="1"],[data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card,[data-testid="user-message-bubble"],.agy-user-bubble,[data-testid="new-conversation-button"],.mochi-sys,#' + SETTINGS_SEC_ID
+          )
+          if (!surface || !surface.getBoundingClientRect || !surface.style) return
+          var rect = surface.getBoundingClientRect()
+          if (rect.width <= 0 || rect.height <= 0) return
+          var mx = Math.round((ev.clientX || 0) - rect.left) + 'px'
+          var my = Math.round((ev.clientY || 0) - rect.top) + 'px'
+          surface.style.setProperty('--mochi-mx', mx)
+          surface.style.setProperty('--mochi-my', my)
+          if (glareTouchedNodes.indexOf(surface) === -1) {
+            if (glareTouchedNodes.length > 64) glareTouchedNodes.shift()
+            glareTouchedNodes.push(surface)
+          }
+        })
+      }
+    }
+
+    function onSpringPointerOver(e) {
+      if (!started || !S.enabled || S.reduceMotion || !e || !e.target) return
+      var next = getSpringTarget(e.target)
+      if (next && next.hasAttribute && next.hasAttribute('disabled')) next = null
+      if (next === hoveredTarget) return
+      if (hoveredTarget && hoveredTarget !== pressedTarget) {
+        pushSpringState(hoveredTarget, 1, 1, 0, 0, false)
+      }
+      hoveredTarget = next
+      if (next && next !== pressedTarget) {
+        var prof = getSpringProfile(next)
+        if (prof) pushSpringState(next, prof.hoverX, prof.hoverYScale, prof.hoverY, prof.hoverImpulse, false)
+      }
+    }
+
+    function onSpringPointerOut(e) {
+      if (!hoveredTarget || !e) return
+      var rel = e.relatedTarget
+      var next = rel ? getSpringTarget(rel) : null
+      if (next === hoveredTarget) return
+      var prev = hoveredTarget
+      hoveredTarget = null
+      if (prev !== pressedTarget) {
+        pushSpringState(prev, 1, 1, 0, 0, false)
+      }
     }
 
     function onSpringPointerDown(e) {
       if (!started || !S.enabled || S.reduceMotion || !e || !e.target) return
       var target = getSpringTarget(e.target)
-      if (!target) return
+      if (!target || (target.hasAttribute && target.hasAttribute('disabled'))) return
       pressedTarget = target
-      if (target.classList && target.classList.contains('mochi-companion-stage')) {
-        pushSpringState(target, 1.22, 0.80, 3, 0)
-      } else if (target.hasAttribute('data-mochi-artifact-box')) {
-        pushSpringState(target, 1.018, 0.976, 2, 0)
-      } else {
-        pushSpringState(target, 1.045, 0.925, 2, 0)
+      hoveredTarget = target
+      var prof = getSpringProfile(target)
+      if (prof) {
+        pushSpringState(target, prof.squashX, prof.squashY, prof.pressY, 0, true)
       }
     }
 
@@ -980,8 +1220,13 @@
       if (!pressedTarget) return
       var t = pressedTarget
       pressedTarget = null
-      var impulse = (t.classList && t.classList.contains('mochi-companion-stage')) ? 2.6 : 1.35
-      pushSpringState(t, 1, 1, 0, impulse)
+      var prof = getSpringProfile(t)
+      var impulse = prof ? prof.popImpulse : 1.45
+      if (hoveredTarget === t && prof && t.isConnected) {
+        pushSpringState(t, prof.hoverX, prof.hoverYScale, prof.hoverY, impulse, false)
+      } else {
+        pushSpringState(t, 1, 1, 0, impulse, false)
+      }
     }
 
     function el(tag, attrs, children) {
@@ -1098,7 +1343,8 @@
       if (chrome) return
       chrome = el('div', { id: 'mochi-chrome', 'aria-hidden': 'true' }, [
         el('div', { className: 'mochi-glow g1' }),
-        el('div', { className: 'mochi-glow g2' })
+        el('div', { className: 'mochi-glow g2' }),
+        el('div', { className: 'mochi-glow g3' })
       ])
       if (doc.body.firstChild) doc.body.insertBefore(chrome, doc.body.firstChild)
       else doc.body.appendChild(chrome)
@@ -1383,6 +1629,25 @@
         svg.appendChild(svgEl('ellipse', { cx: '35', cy: '63', rx: '5.5', ry: '2.8', fill: '#71717a', opacity: '0.28' }))
         svg.appendChild(svgEl('ellipse', { cx: '75', cy: '63', rx: '5.5', ry: '2.8', fill: '#71717a', opacity: '0.28' }))
         svg.appendChild(svgEl('path', { d: 'M51 60 Q55 64 59 60', stroke: '#18181b', 'stroke-width': '2.2', 'stroke-linecap': 'round', fill: 'none' }))
+      } else if (id === 'candy') {
+        /* 04 液态玻璃糖小果冻（高折射紫青琉璃半透晶球 + 双高光弧 + 水晶反光点） */
+        defs.appendChild(svgEl('radialGradient', { id: uid, cx: '0.36', cy: '0.28', r: '0.72' }, [
+          svgEl('stop', { offset: '0', 'stop-color': '#ffffff', 'stop-opacity': '0.96' }),
+          svgEl('stop', { offset: '0.52', 'stop-color': '#dcd6ff', 'stop-opacity': '0.68' }),
+          svgEl('stop', { offset: '1', 'stop-color': '#86d6ff', 'stop-opacity': '0.82' })
+        ]))
+        svg.appendChild(defs)
+        svg.appendChild(svgEl('ellipse', { cx: '55', cy: '86', rx: '31', ry: '6', fill: '#7364ff', opacity: '0.24' }))
+        svg.appendChild(svgEl('path', { d: 'M20 62 C20 35 35 22 55 22 C75 22 90 35 90 62 C90 79 76 85 55 85 C34 85 20 79 20 62 Z', fill: 'url(#' + uid + ')', stroke: '#ffffff', 'stroke-width': '2.4' }))
+        svg.appendChild(svgEl('path', { d: 'M32 38 C39 29 51 26 65 28', stroke: '#ffffff', 'stroke-width': '4', 'stroke-linecap': 'round', fill: 'none', opacity: '0.95' }))
+        svg.appendChild(svgEl('circle', { cx: '73', cy: '36', r: '2.6', fill: '#ffffff', opacity: '0.92' }))
+        svg.appendChild(svgEl('circle', { cx: '44', cy: '56', r: '3.2', fill: '#221c42' }))
+        svg.appendChild(svgEl('circle', { cx: '66', cy: '56', r: '3.2', fill: '#221c42' }))
+        svg.appendChild(svgEl('circle', { cx: '42.6', cy: '54.5', r: '1.2', fill: '#ffffff' }))
+        svg.appendChild(svgEl('circle', { cx: '64.6', cy: '54.5', r: '1.2', fill: '#ffffff' }))
+        svg.appendChild(svgEl('ellipse', { cx: '36', cy: '63', rx: '5', ry: '2.6', fill: '#a99cff', opacity: '0.45' }))
+        svg.appendChild(svgEl('ellipse', { cx: '74', cy: '63', rx: '5', ry: '2.6', fill: '#6cd8ff', opacity: '0.45' }))
+        svg.appendChild(svgEl('path', { d: 'M51 59 Q55 63 59 59', stroke: '#221c42', 'stroke-width': '2.1', 'stroke-linecap': 'round', fill: 'none' }))
       } else if (id === 'cloud') {
         defs.appendChild(svgEl('linearGradient', { id: uid, x1: '0', y1: '0', x2: '0', y2: '1' }, [
           svgEl('stop', { offset: '0', 'stop-color': '#ffffff' }),
@@ -1998,7 +2263,8 @@
       var variantCtrl = el('div', { className: 'mochi-seg', role: 'radiogroup', 'aria-label': '配色方案' }, [
         ['peach', '白桃奶冻'],
         ['cloud', '晴空云朵'],
-        ['sesame', '黑白芝麻']
+        ['sesame', '黑白芝麻'],
+        ['candy', '液态玻璃糖']
       ].map(function (pair) {
         return el('button', {
           type: 'button',
@@ -2095,8 +2361,8 @@
         makeRow('启用 Tiny Mochi', '开启时自动关闭另一套主题；关掉后恢复 Antigravity 原生界面。', makeSwitch('enabled', '启用 Tiny Mochi')),
         el('div', { className: 'mochi-sec-more' }, [
           el('div', { className: 'k', textContent: '皮肤与毛玻璃' }),
-          makeRow('配色方案', '白桃奶冻（暖调软弹）、晴空云朵（通透磨砂）与黑白芝麻（极简黑白灰）三组一键切换。', variantCtrl),
-          makeRow('毛玻璃厚度', '调节侧栏、输入框、交付卡与悬浮菜单的磨砂层次。', frostCtrl),
+          makeRow('配色方案', '白桃奶冻、晴空云朵、黑白芝麻与液态玻璃糖（高透棱镜折射 + 鼠标跟随流光）四组一键切换。', variantCtrl),
+          makeRow('毛玻璃厚度', '调节侧栏、输入框、交付卡与悬浮菜单的磨砂折射层次。', frostCtrl),
           makeRow('强调色', '点击色块呼出取色器，或输入任意 #RRGGBB 色值。', el('div', { className: 'mochi-cp' }, [
             el('label', { className: 'mochi-cp-swatch', title: '点击选色' }, [swatchFill, colorInput]),
             hexInput,
@@ -2104,9 +2370,9 @@
           ])),
           makeRow('季节特效', '适配官方节日输入框积雪高度，并自动隐藏挡手浮钮。', seasonalCtrl),
           el('div', { className: 'k', textContent: '陪伴与 Q 弹手感' }),
-          makeRow('主页小麻糬伴侣', '在空会话主页显示随配色切换的可捏小麻糬（白桃团子 / 晴空云朵 / 黑白芝麻）。', makeSwitch('companion', '主页小麻糬伴侣')),
-          makeRow('减弱弹簧动效', '关闭悬浮动画与按压物理回弹；系统减动画时自动生效。', makeSwitch('reduceMotion', '减弱弹簧动效')),
-          el('div', { className: 'note', textContent: '三组配色均内置浅色与深色毛玻璃层级，自动跟随 Antigravity「外观」切换。' })
+          makeRow('主页小麻糬伴侣', '在空会话主页显示随配色切换的可捏小麻糬（白桃团子 / 晴空云朵 / 黑白芝麻 / 水晶玻璃糖）。', makeSwitch('companion', '主页小麻糬伴侣')),
+          makeRow('减弱弹簧动效', '关闭悬停弹跳、按压物理回弹与鼠标流光追随；系统减动画时自动生效。', makeSwitch('reduceMotion', '减弱弹簧动效')),
+          el('div', { className: 'note', textContent: '四组配色均内置三团柔焦壁纸背光与浅/深色毛玻璃层级，自动跟随 Antigravity「外观」切换。' })
         ])
       ])
       if (!S.enabled) sec.setAttribute('data-skin-off', '1')
@@ -2213,6 +2479,7 @@
 
     function removeSkinNodesAndAttrs() {
       clearAllSprings()
+      clearAllGlare()
       if (chrome) { chrome.remove(); chrome = null }
       teardownPulseBridge()
       doc.querySelectorAll('.mochi-brand-flow,.mochi-sys,.mochi-companion,.mochi-hero-sub,.mochi-art-frame,.mochi-art-eyebrow').forEach(function (n) { n.remove() })
@@ -2266,6 +2533,9 @@
       win.addEventListener('pointerup', onSpringPointerUp)
       win.addEventListener('pointercancel', onSpringPointerUp)
       doc.addEventListener('click', onDocClick, true)
+      doc.addEventListener('pointerover', onSpringPointerOver, true)
+      doc.addEventListener('pointerout', onSpringPointerOut, true)
+      doc.addEventListener('pointermove', onGlarePointerMove, true)
       doc.addEventListener('pointerdown', onSpringPointerDown, true)
       doc.addEventListener('pointerdown', schedulePulseSync, true)
       doc.addEventListener('keydown', onDocKeyDown, true)
@@ -2286,6 +2556,9 @@
       win.removeEventListener('pointercancel', onSpringPointerUp)
       if (doc.removeEventListener) {
         doc.removeEventListener('click', onDocClick, true)
+        doc.removeEventListener('pointerover', onSpringPointerOver, true)
+        doc.removeEventListener('pointerout', onSpringPointerOut, true)
+        doc.removeEventListener('pointermove', onGlarePointerMove, true)
         doc.removeEventListener('pointerdown', onSpringPointerDown, true)
         doc.removeEventListener('pointerdown', schedulePulseSync, true)
         doc.removeEventListener('keydown', onDocKeyDown, true)
@@ -2385,6 +2658,7 @@
       if (quipTimer && win.clearTimeout) { win.clearTimeout(quipTimer); quipTimer = 0 }
       if (raf) { win.cancelAnimationFrame(raf); raf = 0 }
       clearAllSprings()
+      clearAllGlare()
       if (bodyMO) { bodyMO.disconnect(); bodyMO = null }
       if (themeMO) { themeMO.disconnect(); themeMO = null }
       if (bootMO) { bootMO.disconnect(); bootMO = null }
@@ -2397,6 +2671,9 @@
       win.removeEventListener('pointercancel', onSpringPointerUp)
       if (doc.removeEventListener) {
         doc.removeEventListener('click', onDocClick, true)
+        doc.removeEventListener('pointerover', onSpringPointerOver, true)
+        doc.removeEventListener('pointerout', onSpringPointerOut, true)
+        doc.removeEventListener('pointermove', onGlarePointerMove, true)
         doc.removeEventListener('pointerdown', onSpringPointerDown, true)
         doc.removeEventListener('pointerdown', schedulePulseSync, true)
         doc.removeEventListener('keydown', onDocKeyDown, true)

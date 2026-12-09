@@ -16,7 +16,25 @@ function makeMockWindow({ isHost = true, dark = false, platform = 'MacIntel' } =
   function matchesSimple(node, sel) {
     sel = sel.trim()
     if (!sel) return false
+    const notIdx = sel.indexOf(':not(')
+    if (notIdx !== -1 && sel.endsWith(')')) {
+      const base = sel.slice(0, notIdx)
+      const neg = sel.slice(notIdx + 5, -1)
+      return (!base || matchesSimple(node, base)) && !matchesSimple(node, neg)
+    }
     if (sel.startsWith(':scope > ')) return matchesSimple(node, sel.slice(9))
+    const spaceIdx = sel.lastIndexOf(' ')
+    if (spaceIdx !== -1) {
+      const ancSel = sel.slice(0, spaceIdx).trim()
+      const leafSel = sel.slice(spaceIdx + 1).trim()
+      if (!matchesSimple(node, leafSel)) return false
+      let p = node.parentNode
+      while (p) {
+        if (matchesSimple(p, ancSel)) return true
+        p = p.parentNode
+      }
+      return false
+    }
     if (sel.startsWith('#')) return node.attrs.id === sel.slice(1)
     if (sel.startsWith('.')) return node.classList.contains(sel.slice(1))
     const attrMatch = /^([a-z0-9_-]*)\[([a-z0-9_-]+)(?:="([^"]*)")?\]$/i.exec(sel)
@@ -27,6 +45,25 @@ function makeMockWindow({ isHost = true, dark = false, platform = 'MacIntel' } =
       return val === undefined ? true : node.attrs[attr] === val
     }
     return node.tagName.toLowerCase() === sel.toLowerCase()
+  }
+
+  function splitSelectors(selectorList) {
+    const out = []
+    let depth = 0
+    let start = 0
+    for (let i = 0; i < selectorList.length; i++) {
+      const ch = selectorList[i]
+      if (ch === '(' || ch === '[') depth++
+      else if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1)
+      else if (ch === ',' && depth === 0) {
+        const s = selectorList.slice(start, i).trim()
+        if (s) out.push(s)
+        start = i + 1
+      }
+    }
+    const tail = selectorList.slice(start).trim()
+    if (tail) out.push(tail)
+    return out
   }
 
   function queryAll(root, selectorList) {
@@ -130,9 +167,10 @@ function makeMockWindow({ isHost = true, dark = false, platform = 'MacIntel' } =
         return false
       },
       closest(sel) {
+        const parts = splitSelectors(sel)
         let cur = this
         while (cur) {
-          if (matchesSimple(cur, sel)) return cur
+          if (parts.some(p => matchesSimple(cur, p))) return cur
           cur = cur.parentNode
         }
         return null
@@ -283,10 +321,23 @@ function makeMockWindow({ isHost = true, dark = false, platform = 'MacIntel' } =
 
   const storage = new Map()
   const sentPayloads = []
+  const winListeners = new Map()
+  const rafQueue = []
+  let manualRaf = false
   const win = {
     document: doc,
     innerHeight: 900,
     innerWidth: 1440,
+    setManualRaf(on) { manualRaf = Boolean(on) },
+    flushRaf(maxSteps = 1) {
+      let ran = 0
+      while (rafQueue.length > 0 && ran < maxSteps) {
+        const fn = rafQueue.shift()
+        ran++
+        fn()
+      }
+      return ran
+    },
     KeyboardEvent: class { constructor(type, init = {}) { this.type = type; this.key = init.key || ''; this.bubbles = Boolean(init.bubbles) } },
     PointerEvent: class { constructor(type, init = {}) { this.type = type; this.bubbles = Boolean(init.bubbles) } },
     navigator: { platform, userAgent: 'Mozilla/5.0 (Macintosh) Electron/35.0.0 Antigravity/2.36.0' },
@@ -296,24 +347,42 @@ function makeMockWindow({ isHost = true, dark = false, platform = 'MacIntel' } =
     },
     MutationObserver: class { observe() {} disconnect() {} },
     matchMedia: () => ({ matches: dark, addEventListener() {}, removeEventListener() {} }),
-    requestAnimationFrame: fn => { fn(); return 1 },
-    cancelAnimationFrame() {},
+    requestAnimationFrame: fn => {
+      if (manualRaf) {
+        rafQueue.push(fn)
+        return rafQueue.length
+      }
+      fn()
+      return 1
+    },
+    cancelAnimationFrame() { rafQueue.length = 0 },
     setInterval: () => 42,
     clearInterval() {},
-    addEventListener() {},
-    removeEventListener() {},
+    addEventListener(ev, fn) {
+      if (!winListeners.has(ev)) winListeners.set(ev, [])
+      winListeners.get(ev).push(fn)
+    },
+    removeEventListener(ev, fn) {
+      if (!winListeners.has(ev)) return
+      winListeners.set(ev, winListeners.get(ev).filter(x => x !== fn))
+    },
+    dispatchEvent(evObj) {
+      const type = evObj && evObj.type ? evObj.type : ''
+      for (const fn of winListeners.get(type) || []) fn(evObj)
+      return true
+    },
     __tinyMochiSetting: payload => sentPayloads.push(JSON.parse(payload))
   }
   win.window = win
   return { win, doc, head, body, html, sentPayloads }
 }
 
-test('源码纪律：0 innerHTML、三配色 CSS 与 Pulse Shadow CSS 花括号严格配平', () => {
+test('源码纪律：0 innerHTML、四配色 CSS（含液态玻璃糖棱镜流光与无黑边柔影）及 Pulse Shadow CSS 花括号严格配平', () => {
   const codeOnly = clientSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
   assert.equal(/\b(innerHTML|outerHTML|insertAdjacentHTML)\b/.test(codeOnly), false, '运行期代码严禁使用 innerHTML')
 
-  const accentMap = { peach: '#ff7e6b', cloud: '#318eff', sesame: '#222226' }
-  for (const variant of ['peach', 'cloud', 'sesame']) {
+  const accentMap = { peach: '#ff7e6b', cloud: '#318eff', sesame: '#222226', candy: '#7364ff' }
+  for (const variant of ['peach', 'cloud', 'sesame', 'candy']) {
     for (const frost of ['soft', 'medium', 'deep']) {
       const css = clientMod.buildCssText({ enabled: true, variant, frost, accent: accentMap[variant] })
       let braces = 0
@@ -329,6 +398,9 @@ test('源码纪律：0 innerHTML、三配色 CSS 与 Pulse Shadow CSS 花括号�
       assert.ok(css.includes('[data-testid="pane-titlebar-toolbar"]:not(.demo-topbar){border:0!important'), '绝不可给 pane-titlebar-toolbar 画通栏底边')
       assert.ok(css.includes('.surface-composer-card,[data-mochi-composer="1"]){position:relative!important;border-radius:var(--mochi-r-card)!important;padding:12px 15px 10px!important;border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important'), '输入框本体必须禁止 backdrop-filter 以免困死 Pulse fixed 弹窗')
       assert.ok(css.includes('.surface-composer-card,[data-mochi-composer="1"])::before{'), '输入框毛玻璃必须由 ::before 伪元素承载')
+      assert.ok(css.includes('--background:transparent!important'), '必须将 --background 设为透明以露出底层三团壁纸光晕')
+      assert.equal(/--mochi-spec:[^;]*0 0 0 1px/.test(css), false, '--mochi-spec 严禁带 0 0 0 1px 生硬暗色描边环')
+      assert.ok(css.includes('mask-composite:exclude!important'), '必须包含液态玻璃糖 1.5px 棱镜折射亮边规则')
       assert.ok(css.includes('[data-testid="overview-panel-host"]'), '必须透出 overview-panel-host 背景且不设 backdrop-filter')
     }
 
@@ -355,7 +427,7 @@ test('源码纪律：0 innerHTML、三配色 CSS 与 Pulse Shadow CSS 花括号�
   assert.ok(drgb[0] >= 220 && Math.max(...drgb) - Math.min(...drgb) <= 10, '深色黑白灰强调色必须为高亮度纯中性银白')
 })
 
-test('三配色切换（白桃奶冻 ↔ 晴空云朵 ↔ 黑白芝麻）、Pulse 停靠预警与外观页双主题实时互切保留设置块', () => {
+test('四配色切换（白桃奶冻 ↔ 晴空云朵 ↔ 黑白芝麻 ↔ 液态玻璃糖）、Pulse 停靠预警与外观页双主题实时互切保留设置块', () => {
   const { win, doc, head, body, html, sentPayloads } = makeMockWindow({ isHost: true, dark: false })
   let peerStopped = 0
   let peerEnabled = true
@@ -399,9 +471,12 @@ test('三配色切换（白桃奶冻 ↔ 晴空云朵 ↔ 黑白芝麻）、Puls
   /* 切换至晴空云朵与黑白芝麻配色：应同步切换强调色与伴侣标记 */
   const cloudBtn = doc.querySelector('button[data-mochi-variant-opt="cloud"]')
   const sesameBtn = doc.querySelector('button[data-mochi-variant-opt="sesame"]')
+  const candyBtn = doc.querySelector('button[data-mochi-variant-opt="candy"]')
   assert.ok(cloudBtn, '设置分节应渲染晴空云朵选项')
   assert.ok(sesameBtn, '设置分节应渲染黑白芝麻选项')
-  assert.equal(doc.querySelectorAll('button[data-mochi-variant-opt]').length, 3, '应渲染白桃奶冻、晴空云朵与黑白芝麻三组配色')
+  assert.ok(candyBtn, '设置分节应渲染液态玻璃糖选项')
+  assert.equal(doc.querySelectorAll('button[data-mochi-variant-opt]').length, 4, '应渲染白桃奶冻、晴空云朵、黑白芝麻与液态玻璃糖四组配色')
+  assert.equal(doc.querySelectorAll('#mochi-chrome .mochi-glow').length, 3, '应渲染三团壁纸柔焦光晕 g1/g2/g3')
   cloudBtn.click()
   assert.equal(win.__tinyMochi.getSettings().variant, 'cloud')
   assert.equal(win.__tinyMochi.getSettings().accent, '#318eff')
@@ -415,6 +490,13 @@ test('三配色切换（白桃奶冻 ↔ 晴空云朵 ↔ 黑白芝麻）、Puls
   assert.equal(body.getAttribute('data-mochi-variant'), 'sesame')
   assert.equal(doc.querySelector('.mochi-companion').getAttribute('data-mochi-comp-var'), 'sesame')
   assert.equal(sentPayloads.at(-1).variant, 'sesame')
+
+  candyBtn.click()
+  assert.equal(win.__tinyMochi.getSettings().variant, 'candy')
+  assert.equal(win.__tinyMochi.getSettings().accent, '#7364ff')
+  assert.equal(body.getAttribute('data-mochi-variant'), 'candy')
+  assert.equal(doc.querySelector('.mochi-companion').getAttribute('data-mochi-comp-var'), 'candy')
+  assert.equal(sentPayloads.at(-1).variant, 'candy')
 
   /* 彻底卸载无残留 */
   win.__tinyMochi.stop()
@@ -474,6 +556,64 @@ test('对话流多介质胶囊分类与 <button class="bg-card"> 包裹的 Artif
   assert.equal(btnWrap.hasAttribute('data-mochi-artifact-sheet'), false)
   assert.equal(artCard.querySelector('.mochi-art-eyebrow'), null)
   assert.equal(artCard.querySelector('.mochi-art-frame'), null)
+})
+
+test('二阶物理弹簧（悬停 Q 弹浮起 + 按压微扁蓄力 + 松手过冲回弹至悬停态）与鼠标跟随流光无损清理', () => {
+  const { win, doc } = makeMockWindow({ isHost: true, dark: false })
+  const composer = doc.createNode('div')
+  composer.className = 'surface-composer-card'
+  composer.getBoundingClientRect = () => ({ left: 100, top: 200, right: 700, bottom: 320, width: 600, height: 120 })
+  const sendBtn = doc.createNode('button')
+  sendBtn.setAttribute('data-testid', 'send-button')
+  composer.appendChild(sendBtn)
+  doc.querySelector('.agy-home').appendChild(composer)
+
+  const inst = clientMod.createTinyMochi(win, { variant: 'candy', accent: '#7364ff', forceEnable: true })
+  inst.boot()
+  win.setManualRaf(true)
+
+  /* 1. 悬停触发二阶弹簧放大浮起，且绝不污染父级 .surface-composer-card 的 transform */
+  doc.dispatchEvent({ type: 'pointerover', target: sendBtn })
+  win.flushRaf(6)
+  const hoverTf = sendBtn.style.getPropertyValue('transform')
+  assert.ok(hoverTf.includes('scale(') && hoverTf.includes('translate3d('), '悬停按钮应产生二阶弹簧位移与缩放')
+  assert.equal(composer.style.getPropertyValue('transform'), '', '严禁在 .surface-composer-card 本体上写入 transform')
+
+  /* 2. 按压瞬间产生横向鼓出、纵向压扁（sy < 1 < sx）且下沉（y > 0） */
+  doc.dispatchEvent({ type: 'pointerdown', target: sendBtn })
+  win.flushRaf(5)
+  const pressTf = sendBtn.style.getPropertyValue('transform')
+  const pressMatch = /translate3d\(0,([-\d.]+)px,0\) scale\(([-\d.]+),([-\d.]+)\)/.exec(pressTf)
+  assert.ok(pressMatch, `应输出规范弹簧矩阵: ${pressTf}`)
+  assert.ok(Number(pressMatch[1]) > 0, '按压态应向下微沉')
+  assert.ok(Number(pressMatch[2]) > 1.04 && Number(pressMatch[3]) < 0.96, `按压态应横向鼓出纵向压扁: ${pressTf}`)
+
+  /* 3. 松手后产生过冲回弹（峰值 sy 超过悬停目标 1.042），稳定后保持在悬停态而非死板归 1 */
+  win.dispatchEvent({ type: 'pointerup' })
+  let maxSy = 0
+  for (let f = 0; f < 90; f++) {
+    win.flushRaf(1)
+    const m = /scale\(([-\d.]+),([-\d.]+)\)/.exec(sendBtn.style.getPropertyValue('transform'))
+    if (m) maxSy = Math.max(maxSy, Number(m[2]))
+  }
+  assert.ok(maxSy > 1.055, `松手应产生明显的 Q 弹过冲峰值，实测峰值 sy=${maxSy}`)
+  const settledHoverMatch = /scale\(([-\d.]+),([-\d.]+)\)/.exec(sendBtn.style.getPropertyValue('transform'))
+  assert.ok(settledHoverMatch && Math.abs(Number(settledHoverMatch[1]) - 1.042) < 0.003, '指针仍在元素上时应稳定落回悬停浮起态')
+
+  /* 4. 移出元素后回弹归位并自动移除行内 transform */
+  doc.dispatchEvent({ type: 'pointerout', target: sendBtn, relatedTarget: composer })
+  win.flushRaf(120)
+  assert.equal(sendBtn.style.getPropertyValue('transform'), '', '移出并稳定后应清除内联 transform')
+
+  /* 5. 鼠标移动写入液态玻璃糖流光坐标 --mochi-mx / --mochi-my，stop() 时 100% 清理 */
+  doc.dispatchEvent({ type: 'pointermove', target: sendBtn, clientX: 280, clientY: 245 })
+  win.flushRaf(2)
+  assert.equal(composer.style.getPropertyValue('--mochi-mx'), '180px')
+  assert.equal(composer.style.getPropertyValue('--mochi-my'), '45px')
+
+  inst.stop()
+  assert.equal(composer.style.getPropertyValue('--mochi-mx'), '', '卸载后必须清除流光坐标变量')
+  assert.equal(composer.style.getPropertyValue('--mochi-my'), '', '卸载后必须清除流光坐标变量')
 })
 
 test('非 Antigravity 页面绝不误注入', () => {
