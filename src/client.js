@@ -42,7 +42,7 @@
   var NS = 'tiny-mochi'
   var PEER_NS = 'agy-harness-os'
   var ACTIVE_SKIN_KEY = 'agy-active-skin'
-  var VERSION = '0.4.3'
+  var VERSION = '0.4.4'
   var STORAGE_KEY = NS + ':settings.v1'
   var CSS_ID = NS + '/main.css'
   var TOKENS_CSS_ID = NS + '/tokens.css'
@@ -193,11 +193,12 @@
 
     var isCool = rgb[2] > rgb[0] + 24
     var isVioletPrism = isCool && rgb[0] >= 80 && rgb[2] >= 180
-    var tintLightTarget = isVioletPrism ? [164, 182, 255] : (isCool ? [118, 214, 255] : [255, 226, 208])
-    var tintLightMix = isVioletPrism ? 0.30 : (isCool ? 0.42 : 0.34)
+    /* 恢复液态玻璃糖标志性的紫罗兰 -> 冰晶青 (#7364ff -> #54d2ff) 璀璨糖果折射光泽 */
+    var tintLightTarget = isVioletPrism ? [84, 210, 255] : (isCool ? [118, 214, 255] : [255, 226, 208])
+    var tintLightMix = isVioletPrism ? 0.56 : (isCool ? 0.42 : 0.34)
     var inkDarkAnchor = isCool ? [24, 28, 56] : [60, 42, 38]
     var darkLiftTarget = isCool ? [226, 238, 255] : [255, 232, 224]
-    var darkAccent2Target = isVioletPrism ? [178, 192, 255] : (isCool ? [136, 224, 255] : [255, 244, 235])
+    var darkAccent2Target = isVioletPrism ? [108, 224, 255] : (isCool ? [136, 224, 255] : [255, 244, 235])
 
     var lightRgb = lum > 0.86 ? mixRgb(rgb, inkDarkAnchor, 0.28) : rgb
     var lightLum = relLuminance(lightRgb)
@@ -211,7 +212,7 @@
     var darkRgb = lum < 0.06 ? (isCool ? [168, 198, 255] : [255, 196, 184]) : mixRgb(rgb, darkLiftTarget, 0.22)
     var darkLum = relLuminance(darkRgb)
     var darkAccent = rgbToHex(darkRgb[0], darkRgb[1], darkRgb[2])
-    var darkAccent2Rgb = mixRgb(darkRgb, darkAccent2Target, isVioletPrism ? 0.26 : 0.30)
+    var darkAccent2Rgb = mixRgb(darkRgb, darkAccent2Target, isVioletPrism ? 0.52 : 0.30)
     var darkAccent2 = rgbToHex(darkAccent2Rgb[0], darkAccent2Rgb[1], darkAccent2Rgb[2])
     var darkSendInk = darkLum > 0.48 ? (isCool ? '#141229' : '#2b1916') : '#ffffff'
     var darkInkRgb = darkLum < 0.25 ? mixRgb(darkRgb, darkLiftTarget, 0.44) : mixRgb(darkRgb, darkLiftTarget, 0.26)
@@ -272,61 +273,61 @@
 
   function getVariantTokens(variant) {
     if (variant === 'candy') {
-      /* 04 液态玻璃糖（candy）：清透冰瓷水晶玻璃 + 克制淡雾底景 + 纯净白光微折射流光 */
+      /* 04 液态玻璃糖（candy）：大底柔和粉彩水雾不抢戏 + 玻璃组件高透水晶切面闪光（bling 棱镜折光 & 鼠标流光） */
       return {
-        lightBg: '#f3f5fb',
-        lightWin: 'rgba(252, 253, 255, 0.44)',
-        lightOrb1: 'rgba(166, 162, 246, 0.23)',
-        lightOrb2: 'rgba(154, 210, 244, 0.19)',
-        lightOrb3: 'rgba(218, 204, 246, 0.14)',
-        lightOrb4: 'rgba(178, 204, 250, 0.18)',
-        lightSidebar: 'linear-gradient(180deg,rgba(252,253,255,.56) 0%,rgba(246,248,254,.40) 54%,rgba(250,251,255,.50) 100%)',
-        lightCard: 'linear-gradient(155deg,rgba(255,255,255,.64) 0%,rgba(255,255,255,.38) 54%,rgba(248,250,255,.52) 100%)',
-        lightElev: 'linear-gradient(155deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.52) 56%,rgba(250,252,255,.66) 100%)',
-        lightDlg: 'linear-gradient(160deg,rgba(255,255,255,.76) 0%,rgba(249,250,255,.56) 55%,rgba(252,252,255,.66) 100%)',
-        lightSidebarSolid: 'rgba(249, 250, 255, 0.50)',
-        lightElevSolid: 'rgba(255, 255, 255, 0.70)',
-        lightBubble: 'linear-gradient(145deg,rgba(244,244,255,.72) 0%,rgba(235,239,254,.54) 100%)',
-        lightInk: '#1e1d2e',
-        lightInkSoft: '#494663',
-        lightMuted: '#726f8c',
-        lightHair: 'rgba(36, 34, 68, 0.08)',
-        lightHairStrong: 'rgba(36, 34, 68, 0.14)',
-        lightRim: 'rgba(42, 40, 82, 0.085)',
-        lightSpec: 'inset 0 1px .5px rgba(255,255,255,.52),inset 0 -1px 1px rgba(196,220,255,.10),0 12px 30px -8px rgba(38,34,84,.085),0 2px 8px -2px rgba(38,34,84,.035)',
-        lightInsetSpec: 'inset 0 1px 0 rgba(255,255,255,.36),0 4px 14px -4px rgba(38,34,84,.045)',
-        lightPillSpec: 'inset 0 1px 0 rgba(255,255,255,.48),0 2px 7px -2px rgba(38,34,84,.055)',
-        lightShadow: '0 28px 70px -12px rgba(34,30,74,.15)',
-        lightPulseShadow: 'inset 0 1px .5px rgba(255,255,255,.54),0 18px 46px -8px rgba(34,30,74,.14)',
-        lightScrim: 'rgba(22,20,44,.08)',
-        darkBg: '#101118',
-        darkWin: 'rgba(18, 19, 28, 0.34)',
-        darkOrb1: 'rgba(98, 88, 184, 0.22)',
-        darkOrb2: 'rgba(56, 118, 168, 0.17)',
-        darkOrb3: 'rgba(90, 84, 148, 0.14)',
-        darkOrb4: 'rgba(66, 94, 162, 0.16)',
-        darkSidebar: 'linear-gradient(180deg,rgba(28,30,44,.56) 0%,rgba(21,22,34,.42) 56%,rgba(26,27,40,.50) 100%)',
-        darkCard: 'linear-gradient(155deg,rgba(44,46,66,.54) 0%,rgba(30,31,46,.38) 56%,rgba(38,40,58,.46) 100%)',
-        darkElev: 'linear-gradient(155deg,rgba(56,58,82,.68) 0%,rgba(40,42,60,.50) 58%,rgba(48,50,72,.60) 100%)',
-        darkDlg: 'linear-gradient(160deg,rgba(44,46,66,.76) 0%,rgba(30,32,48,.60) 100%)',
-        darkSidebarSolid: 'rgba(26, 27, 40, 0.54)',
-        darkElevSolid: 'rgba(48, 50, 72, 0.70)',
-        darkBubble: 'linear-gradient(145deg,rgba(64,62,98,.60) 0%,rgba(46,45,74,.46) 100%)',
-        darkInk: '#f3f3fa',
-        darkInkSoft: '#c6c5dc',
-        darkMuted: '#8a89a6',
-        darkHair: 'rgba(232, 232, 252, 0.09)',
-        darkHairStrong: 'rgba(232, 232, 252, 0.16)',
-        darkRim: 'rgba(228, 228, 250, 0.12)',
-        darkSpec: 'inset 0 1px .5px rgba(255,255,255,.14),inset 0 -1px 0 rgba(182,214,255,.04),0 18px 42px -8px rgba(2,2,10,.50)',
-        darkInsetSpec: 'inset 0 1px 0 rgba(255,255,255,.08),0 6px 16px -6px rgba(0,0,0,.30)',
-        darkPillSpec: 'inset 0 1px 0 rgba(255,255,255,.12),0 2px 7px -2px rgba(0,0,0,.26)',
-        darkPulseShadow: 'inset 0 1px .5px rgba(255,255,255,.14),0 22px 52px -8px rgba(0,0,0,.52)',
+        lightBg: '#edf0ff',
+        lightWin: 'rgba(252, 253, 255, 0.34)',
+        lightOrb1: 'rgba(188, 182, 255, 0.52)',
+        lightOrb2: 'rgba(172, 232, 255, 0.48)',
+        lightOrb3: 'rgba(214, 228, 255, 0.34)',
+        lightOrb4: 'rgba(255, 206, 234, 0.40)',
+        lightSidebar: 'linear-gradient(180deg,rgba(251,250,255,.46) 0%,rgba(244,247,255,.30) 54%,rgba(249,248,255,.40) 100%)',
+        lightCard: 'linear-gradient(155deg,rgba(255,255,255,.52) 0%,rgba(255,255,255,.24) 52%,rgba(238,248,255,.42) 100%)',
+        lightElev: 'linear-gradient(155deg,rgba(255,255,255,.68) 0%,rgba(255,255,255,.38) 54%,rgba(242,250,255,.56) 100%)',
+        lightDlg: 'linear-gradient(160deg,rgba(255,255,255,.70) 0%,rgba(246,249,255,.46) 55%,rgba(250,250,255,.58) 100%)',
+        lightSidebarSolid: 'rgba(248, 248, 255, 0.42)',
+        lightElevSolid: 'rgba(255, 255, 255, 0.62)',
+        lightBubble: 'linear-gradient(145deg,rgba(240,238,255,.60) 0%,rgba(222,240,255,.42) 100%)',
+        lightInk: '#1f1c33',
+        lightInkSoft: '#484269',
+        lightMuted: '#6e688e',
+        lightHair: 'rgba(42, 34, 92, 0.085)',
+        lightHairStrong: 'rgba(42, 34, 92, 0.15)',
+        lightRim: 'rgba(58, 46, 128, 0.09)',
+        lightSpec: 'inset 0 1.5px 1px rgba(255,255,255,.82),inset 0 -1.5px 1px rgba(132,224,255,.26),0 14px 34px -8px rgba(52,42,118,.11),0 4px 12px -2px rgba(84,210,255,.09)',
+        lightInsetSpec: 'inset 0 1px .5px rgba(255,255,255,.62),inset 0 -1px .5px rgba(146,222,255,.16),0 4px 14px -4px rgba(52,42,118,.055)',
+        lightPillSpec: 'inset 0 1px .5px rgba(255,255,255,.76),inset 0 -1px .5px rgba(132,224,255,.20),0 3px 8px -2px rgba(52,42,118,.08)',
+        lightShadow: '0 28px 72px -12px rgba(42,34,96,.17)',
+        lightPulseShadow: 'inset 0 1.5px 1px rgba(255,255,255,.80),0 20px 48px -8px rgba(42,34,96,.16)',
+        lightScrim: 'rgba(24,20,52,.08)',
+        darkBg: '#100f1c',
+        darkWin: 'rgba(18, 17, 32, 0.34)',
+        darkOrb1: 'rgba(96, 74, 198, 0.38)',
+        darkOrb2: 'rgba(38, 132, 188, 0.32)',
+        darkOrb3: 'rgba(68, 92, 176, 0.24)',
+        darkOrb4: 'rgba(136, 62, 132, 0.26)',
+        darkSidebar: 'linear-gradient(180deg,rgba(30,28,52,.52) 0%,rgba(22,21,40,.38) 56%,rgba(28,26,48,.48) 100%)',
+        darkCard: 'linear-gradient(155deg,rgba(52,48,86,.50) 0%,rgba(34,31,58,.32) 54%,rgba(42,46,78,.42) 100%)',
+        darkElev: 'linear-gradient(155deg,rgba(66,60,106,.64) 0%,rgba(44,41,74,.44) 56%,rgba(54,54,92,.56) 100%)',
+        darkDlg: 'linear-gradient(160deg,rgba(50,46,84,.74) 0%,rgba(34,31,60,.58) 100%)',
+        darkSidebarSolid: 'rgba(28, 26, 48, 0.50)',
+        darkElevSolid: 'rgba(54, 50, 88, 0.66)',
+        darkBubble: 'linear-gradient(145deg,rgba(78,70,130,.56) 0%,rgba(50,56,98,.42) 100%)',
+        darkInk: '#f3f1fc',
+        darkInkSoft: '#c9c3e6',
+        darkMuted: '#8e88b0',
+        darkHair: 'rgba(232, 228, 255, 0.10)',
+        darkHairStrong: 'rgba(232, 228, 255, 0.18)',
+        darkRim: 'rgba(224, 220, 255, 0.13)',
+        darkSpec: 'inset 0 1.5px 1px rgba(255,255,255,.26),inset 0 -1px .5px rgba(108,224,255,.14),0 18px 44px -8px rgba(4,3,14,.52)',
+        darkInsetSpec: 'inset 0 1px 0 rgba(255,255,255,.15),0 6px 16px -6px rgba(0,0,0,.32)',
+        darkPillSpec: 'inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(108,224,255,.12),0 2px 7px -2px rgba(0,0,0,.28)',
+        darkPulseShadow: 'inset 0 1.5px 1px rgba(255,255,255,.24),0 22px 54px -8px rgba(0,0,0,.54)',
         radiusCard: '26px',
         radiusBubble: '24px',
-        sat: '156%',
-        contrast: '1.02',
-        blurBonus: -2
+        sat: '212%',
+        contrast: '1.04',
+        blurBonus: -6
       }
     }
     if (variant === 'sesame') {
@@ -722,8 +723,8 @@
       B + ' :is(#antigravity\\.agentSidePanelInputBox,[data-testid="agent-input-box"])[data-mochi-seasonal-host="1"]{position:relative!important;overflow:visible!important}',
       B + ' :is(.surface-composer-card,[data-mochi-composer="1"]){position:relative!important;border-radius:var(--mochi-r-card)!important;padding:12px 15px 10px!important;border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:none!important;overflow:visible!important}',
       B + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{content:""!important;position:absolute!important;inset:0!important;border-radius:var(--mochi-r-card)!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-card)!important;background-clip:padding-box!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;-webkit-backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;pointer-events:none!important;z-index:0!important;transition:box-shadow 240ms ease,border-color 220ms ease!important}',
-      B_CANDY + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{background:radial-gradient(260px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.32) 0%,rgba(192,224,255,.07) 42%,transparent 74%),var(--mochi-card)!important;background-clip:padding-box!important}',
-      D_CANDY + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{background:radial-gradient(260px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.13) 0%,rgba(164,196,255,.06) 42%,transparent 74%),var(--mochi-card)!important;background-clip:padding-box!important}',
+      B_CANDY + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{background:radial-gradient(250px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.62) 0%,rgba(132,224,255,.22) 38%,rgba(168,154,255,.10) 58%,transparent 76%),var(--mochi-card)!important;background-clip:padding-box!important}',
+      D_CANDY + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{background:radial-gradient(250px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.26) 0%,rgba(108,224,255,.18) 38%,rgba(150,139,255,.10) 58%,transparent 76%),var(--mochi-card)!important;background-clip:padding-box!important}',
       B + ' :is(.surface-composer-card,[data-mochi-composer="1"]):focus-within::before{box-shadow:var(--mochi-spec),0 0 0 3px rgba(var(--mochi-accent-rgb),.20)!important;border-color:rgba(var(--mochi-accent-rgb),.42)!important}',
       B + ' .surface-composer-card > div:not([data-testid="holiday-frost-overlay"]):not([data-testid*="seasonal-"]):not([data-testid*="festive-"]),' + B + ' .surface-composer-card :is(.agy-composer-footer,[data-testid="composer-footer"]){background:transparent!important;border:0!important;box-shadow:none!important;position:relative;z-index:1}',
       B + ' .surface-composer-card > [data-testid="holiday-frost-overlay"]{border-radius:var(--mochi-r-card)!important;overflow:hidden!important;opacity:.42!important;z-index:0!important;pointer-events:none!important}',
@@ -778,13 +779,13 @@
       CV + ' [data-mochi-artifact-box="1"] > :not(.mochi-art-frame){position:relative!important;z-index:1!important}',
       CV + ' .mochi-art-frame{position:absolute!important;inset:6px!important;border-radius:calc(var(--mochi-r-card) - 6px)!important;background:var(--mochi-elev)!important;background-clip:padding-box!important;border:1px solid var(--mochi-hair)!important;box-shadow:var(--mochi-inset-spec)!important;pointer-events:none!important;z-index:0!important}',
       CV_SINGLE_ART + ' .mochi-art-frame{display:none!important}',
-      /* 04 液态玻璃糖（candy）：清透克制的白光微流光 + 1px 低饱和水晶折射边（mask-composite: exclude） */
-      B_CANDY + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){background:radial-gradient(240px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.32) 0%,rgba(192,224,255,.07) 40%,transparent 72%),var(--mochi-elev)!important;background-clip:padding-box!important}',
-      D_CANDY + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){background:radial-gradient(240px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.13) 0%,rgba(164,196,255,.06) 42%,transparent 72%),var(--mochi-elev)!important;background-clip:padding-box!important}',
-      B_CANDY + ' :is([data-testid="user-message-bubble"],.agy-user-bubble){background:radial-gradient(180px circle at var(--mochi-mx,75%) var(--mochi-my,0%),rgba(255,255,255,.26) 0%,transparent 70%),var(--mochi-bubble)!important;background-clip:padding-box!important}',
-      D_CANDY + ' :is([data-testid="user-message-bubble"],.agy-user-bubble){background:radial-gradient(180px circle at var(--mochi-mx,75%) var(--mochi-my,0%),rgba(255,255,255,.10) 0%,transparent 70%),var(--mochi-bubble)!important;background-clip:padding-box!important}',
-      B_CANDY + ' :is(.surface-composer-card,[data-mochi-composer="1"],[data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card,[data-testid="user-message-bubble"],.agy-user-bubble,[data-testid="new-conversation-button"],.mochi-sys)::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;padding:1px!important;background:radial-gradient(170px circle at var(--mochi-mx,28%) var(--mochi-my,0%),rgba(255,255,255,.54) 0%,rgba(190,224,255,.20) 42%,transparent 74%),linear-gradient(135deg,rgba(255,255,255,.24) 0%,rgba(200,224,255,.04) 50%,rgba(182,178,242,.10) 100%)!important;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0)!important;-webkit-mask-composite:xor!important;mask-composite:exclude!important;pointer-events:none!important;z-index:2!important}',
-      D_CANDY + ' :is(.surface-composer-card,[data-mochi-composer="1"],[data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card,[data-testid="user-message-bubble"],.agy-user-bubble,[data-testid="new-conversation-button"],.mochi-sys)::after{background:radial-gradient(170px circle at var(--mochi-mx,28%) var(--mochi-my,0%),rgba(255,255,255,.36) 0%,rgba(168,208,255,.18) 42%,transparent 74%),linear-gradient(135deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.02) 48%,rgba(164,160,228,.10) 100%)!important}',
+      /* 04 液态玻璃糖（candy）：璀璨水晶切面 1.5px 斜向折光亮边 + 鼠标跟随棱镜闪光（bling 感集中在玻璃器物本体，不染花大背景） */
+      B_CANDY + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){background:radial-gradient(240px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.62) 0%,rgba(132,224,255,.22) 36%,rgba(168,154,255,.10) 56%,transparent 74%),var(--mochi-elev)!important;background-clip:padding-box!important}',
+      D_CANDY + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){background:radial-gradient(240px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.26) 0%,rgba(108,224,255,.18) 38%,rgba(150,139,255,.10) 58%,transparent 74%),var(--mochi-elev)!important;background-clip:padding-box!important}',
+      B_CANDY + ' :is([data-testid="user-message-bubble"],.agy-user-bubble){background:radial-gradient(190px circle at var(--mochi-mx,75%) var(--mochi-my,0%),rgba(255,255,255,.52) 0%,rgba(142,224,255,.16) 42%,transparent 72%),var(--mochi-bubble)!important;background-clip:padding-box!important}',
+      D_CANDY + ' :is([data-testid="user-message-bubble"],.agy-user-bubble){background:radial-gradient(190px circle at var(--mochi-mx,75%) var(--mochi-my,0%),rgba(255,255,255,.22) 0%,rgba(108,224,255,.14) 42%,transparent 72%),var(--mochi-bubble)!important;background-clip:padding-box!important}',
+      B_CANDY + ' :is(.surface-composer-card,[data-mochi-composer="1"],[data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card,[data-testid="user-message-bubble"],.agy-user-bubble,[data-testid="new-conversation-button"],.mochi-sys)::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;padding:1.5px!important;background:radial-gradient(180px circle at var(--mochi-mx,24%) var(--mochi-my,0%),rgba(255,255,255,.94) 0%,rgba(116,224,255,.62) 38%,rgba(176,152,255,.36) 58%,transparent 78%),linear-gradient(135deg,rgba(255,255,255,.82) 0%,rgba(255,255,255,.10) 42%,rgba(126,222,255,.38) 76%,rgba(172,154,255,.46) 100%)!important;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0)!important;-webkit-mask-composite:xor!important;mask-composite:exclude!important;pointer-events:none!important;z-index:2!important}',
+      D_CANDY + ' :is(.surface-composer-card,[data-mochi-composer="1"],[data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card,[data-testid="user-message-bubble"],.agy-user-bubble,[data-testid="new-conversation-button"],.mochi-sys)::after{background:radial-gradient(180px circle at var(--mochi-mx,24%) var(--mochi-my,0%),rgba(255,255,255,.76) 0%,rgba(108,224,255,.54) 38%,rgba(166,148,255,.34) 58%,transparent 78%),linear-gradient(135deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.04) 44%,rgba(108,224,255,.28) 76%,rgba(158,144,255,.36) 100%)!important}',
       CV + ' .mochi-art-eyebrow{order:-10!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important;margin:0 0 8px 0!important;pointer-events:none!important;user-select:none!important}',
       CV + ' .mochi-art-eyebrow-l{display:inline-flex;align-items:center;gap:7px}',
       CV + ' .mochi-art-dots{display:none;align-items:center;gap:4px}',
