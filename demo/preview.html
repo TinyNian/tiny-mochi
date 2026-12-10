@@ -330,10 +330,11 @@
     </div>
 
     <div class="demo-sb-list">
-      <button type="button" class="demo-proj-hdr" data-testid="project-header">
-        <span>tiny-mochi</span>
-        <span>02</span>
-      </button>
+      <!-- 1:1 复刻真机 sticky bg-sidebar 吸顶分组头，验证灰底剥除 -->
+      <div class="sticky top-0 bg-sidebar" data-testid="pinned-section-header" style="padding:6px 8px 3px;font-size:11px;display:flex;justify-content:space-between;align-items:center">
+        <span>已置顶</span>
+        <span>⇅</span>
+      </div>
       <div class="agy-sidebar-row" data-testid="conversation-row-sidebar" data-view="home" data-selected="true">
         <span>空会话待命页 (Hero)</span>
         <small>IDLE</small>
@@ -343,10 +344,13 @@
         <small><span class="demo-state-dot" data-agent-state-dot="1"></span>3m</small>
       </div>
 
-      <button type="button" class="demo-proj-hdr" data-testid="project-header">
-        <span>FocusZone</span>
-        <span>01</span>
-      </button>
+      <div class="sticky top-0 bg-sidebar" style="padding-top:6px">
+        <div data-testid="section-header" style="padding:4px 8px 2px;font-size:11px">项目列表</div>
+        <button type="button" class="demo-proj-hdr bg-sidebar" data-testid="project-header">
+          <span>📁 FocusZone</span>
+          <span>01</span>
+        </button>
+      </div>
       <div class="agy-sidebar-row" data-testid="conversation-row-sidebar" data-view="conv">
         <span>物理弹簧回弹手感验收</span>
         <small>1h</small>
@@ -436,7 +440,7 @@
               </button>
             </div>
 
-            <pre><div class="border bg-muted"><div class="border-b" style="display:flex;justify-content:space-between;align-items:center"><span>bash</span><span>复制</span></div><div style="padding:10px 14px;overflow-x:auto"><code>cd "/Users/tiny/Documents/FocusZone/01 项目/tiny-mochi" &amp;&amp; npm run install:plugin</code></div></div></pre>
+            <pre><div class="border bg-muted" style="padding:4px"><div class="border-b" style="display:flex;justify-content:space-between;align-items:center"><span>bash</span><span>复制</span></div><div style="padding:10px 14px;overflow-x:auto"><code>npm --prefix "/Users/tiny/Documents/FocusZone/01 项目/tiny-mochi" run install:plugin</code></div></div></pre>
 
             <div data-testid="changed-files-card" style="padding:4px">
               <div class="border">

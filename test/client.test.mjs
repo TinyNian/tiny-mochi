@@ -398,9 +398,12 @@ test('源码纪律：0 innerHTML、四配色 CSS（含液态玻璃糖棱镜流�
       assert.ok(css.includes('[data-testid="pane-titlebar-toolbar"]:not(.demo-topbar){border:0!important'), '绝不可给 pane-titlebar-toolbar 画通栏底边')
       assert.ok(css.includes('.surface-composer-card,[data-mochi-composer="1"]){position:relative!important;border-radius:var(--mochi-r-card)!important;padding:12px 15px 10px!important;border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important'), '输入框本体必须禁止 backdrop-filter 以免困死 Pulse fixed 弹窗')
       assert.ok(css.includes('.surface-composer-card,[data-mochi-composer="1"])::before{'), '输入框毛玻璃必须由 ::before 伪元素承载')
-      assert.ok(css.includes('--background:transparent!important'), '必须将 --background 设为透明以露出底层三团壁纸光晕')
+      assert.ok(css.includes('--background:transparent!important'), '必须将 --background 设为透明以露出底层壁纸光晕')
       assert.equal(/--mochi-spec:[^;]*0 0 0 1px/.test(css), false, '--mochi-spec 严禁带 0 0 0 1px 生硬暗色描边环')
-      assert.ok(css.includes('mask-composite:exclude!important'), '必须包含液态玻璃糖 1.5px 棱镜折射亮边规则')
+      assert.equal(/--mochi-rim:rgba\(255,\s*255,\s*255,\s*0\.[89]/.test(css), false, '浅色 --mochi-rim 严禁使用高不透明纯白突兀描边')
+      assert.ok(css.includes('background-clip:padding-box!important'), '毛玻璃卡片必须启用 padding-box 防止背景垫白边框')
+      assert.ok(css.includes('pinned-section-header'), '必须剥除侧边栏已置顶与项目列表吸顶分组头的宿主灰色背景')
+      assert.ok(css.includes('mask-composite:exclude!important'), '必须包含液态玻璃糖柔化棱镜折射边规则')
       assert.ok(css.includes('[data-testid="overview-panel-host"]'), '必须透出 overview-panel-host 背景且不设 backdrop-filter')
     }
 
@@ -476,7 +479,7 @@ test('四配色切换（白桃奶冻 ↔ 晴空云朵 ↔ 黑白芝麻 ↔ 液�
   assert.ok(sesameBtn, '设置分节应渲染黑白芝麻选项')
   assert.ok(candyBtn, '设置分节应渲染液态玻璃糖选项')
   assert.equal(doc.querySelectorAll('button[data-mochi-variant-opt]').length, 4, '应渲染白桃奶冻、晴空云朵、黑白芝麻与液态玻璃糖四组配色')
-  assert.equal(doc.querySelectorAll('#mochi-chrome .mochi-glow').length, 3, '应渲染三团壁纸柔焦光晕 g1/g2/g3')
+  assert.equal(doc.querySelectorAll('#mochi-chrome .mochi-glow').length, 4, '应渲染四团跨栏壁纸柔焦光晕 g1/g2/g3/g4')
   cloudBtn.click()
   assert.equal(win.__tinyMochi.getSettings().variant, 'cloud')
   assert.equal(win.__tinyMochi.getSettings().accent, '#318eff')
