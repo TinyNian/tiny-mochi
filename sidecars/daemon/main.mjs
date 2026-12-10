@@ -8,7 +8,8 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const cdp = require('../../src/cdp.cjs')
 
-const POLL_MS = 2500
+const FAST_POLL_MS = 2500
+const IDLE_POLL_MS = 8000
 const PID_FILE = path.join(cdp.resolveStateDir(), '.daemon.pid')
 try {
   fs.mkdirSync(path.dirname(PID_FILE), { recursive: true })
@@ -27,9 +28,10 @@ function readCfgMtime() {
   }
 }
 
-async function broadcastConfig(cfg) {
+async function broadcastConfig(cfg, excludeSession = null) {
   const expr = `if (window.__tinyMochi && typeof window.__tinyMochi.refreshConfig === 'function') window.__tinyMochi.refreshConfig(${JSON.stringify(cfg)});`
   for (const entry of sessions.values()) {
+    if (excludeSession && entry.session === excludeSession) continue
     try {
       await entry.session.evaluate(expr)
     } catch { /* window closing */ }
@@ -69,7 +71,7 @@ async function attachWindow(target) {
       currentCfg = cdp.writeConfigAtomic({ ...currentCfg, ...next })
       lastCfgMtime = readCfgMtime()
       refreshNewDocumentScript(entry).catch(() => {})
-      broadcastConfig(currentCfg).catch(() => {})
+      broadcastConfig(currentCfg, entry.session).catch(() => {})
     } catch { /* ignore malformed payload */ }
   })
 
@@ -169,7 +171,7 @@ function startHostWatchdog() {
 function shutdown(code = 0) {
   if (shuttingDown) return
   shuttingDown = true
-  clearInterval(loopTimer)
+  if (loopTimer) clearTimeout(loopTimer)
   try {
     const curPid = Number.parseInt(fs.readFileSync(PID_FILE, 'utf8').trim(), 10)
     if (curPid === process.pid) fs.rmSync(PID_FILE, { force: true })
@@ -185,7 +187,12 @@ process.on('SIGINT', () => shutdown(0))
 process.on('SIGTERM', () => shutdown(0))
 
 startHostWatchdog()
-const loopTimer = setInterval(() => {
-  pollOnce().catch(() => {})
-}, POLL_MS)
-pollOnce().catch(() => {})
+let loopTimer = null
+function scheduleNextPoll() {
+  if (shuttingDown) return
+  const delay = sessions.size > 0 ? IDLE_POLL_MS : FAST_POLL_MS
+  loopTimer = setTimeout(() => {
+    pollOnce().catch(() => {}).finally(scheduleNextPoll)
+  }, delay)
+}
+pollOnce().catch(() => {}).finally(scheduleNextPoll)

@@ -479,7 +479,7 @@ test('四配色切换（白桃奶冻 ↔ 晴空云朵 ↔ 黑白芝麻 ↔ 液�
   assert.ok(sesameBtn, '设置分节应渲染黑白芝麻选项')
   assert.ok(candyBtn, '设置分节应渲染液态玻璃糖选项')
   assert.equal(doc.querySelectorAll('button[data-mochi-variant-opt]').length, 4, '应渲染白桃奶冻、晴空云朵、黑白芝麻与液态玻璃糖四组配色')
-  assert.equal(doc.querySelectorAll('#mochi-chrome .mochi-glow').length, 4, '应渲染四团跨栏壁纸柔焦光晕 g1/g2/g3/g4')
+  assert.equal(doc.querySelectorAll('#mochi-chrome .mochi-glow').length, 0, '背景应合并为单节点静态多径向渐变以消除 60fps 全屏 blur 重绘')
   cloudBtn.click()
   assert.equal(win.__tinyMochi.getSettings().variant, 'cloud')
   assert.equal(win.__tinyMochi.getSettings().accent, '#318eff')
@@ -582,16 +582,16 @@ test('二阶物理弹簧（悬停 Q 弹浮起 + 按压微扁蓄力 + 松手过�
   assert.ok(hoverTf.includes('scale(') && hoverTf.includes('translate3d('), '悬停按钮应产生二阶弹簧位移与缩放')
   assert.equal(composer.style.getPropertyValue('transform'), '', '严禁在 .surface-composer-card 本体上写入 transform')
 
-  /* 2. 按压瞬间产生横向鼓出、纵向压扁（sy < 1 < sx）且下沉（y > 0） */
+  /* 2. 常规按钮按压保持 y === 0 零垂直位移 + 中心对称微缩（彻底避免按钮下沉逃出指针热区导致边缘点击失效） */
   doc.dispatchEvent({ type: 'pointerdown', target: sendBtn })
   win.flushRaf(5)
   const pressTf = sendBtn.style.getPropertyValue('transform')
   const pressMatch = /translate3d\(0,([-\d.]+)px,0\) scale\(([-\d.]+),([-\d.]+)\)/.exec(pressTf)
   assert.ok(pressMatch, `应输出规范弹簧矩阵: ${pressTf}`)
-  assert.ok(Number(pressMatch[1]) > 0, '按压态应向下微沉')
-  assert.ok(Number(pressMatch[2]) > 1.04 && Number(pressMatch[3]) < 0.96, `按压态应横向鼓出纵向压扁: ${pressTf}`)
+  assert.equal(Number(pressMatch[1]), 0, '常规按钮按压时 y 偏移必须为 0 以保护边缘点击命中')
+  assert.ok(Number(pressMatch[2]) < 1 && Number(pressMatch[3]) < 1, `常规按钮按压应中心对称微缩: ${pressTf}`)
 
-  /* 3. 松手后产生过冲回弹（峰值 sy 超过悬停目标 1.042），稳定后保持在悬停态而非死板归 1 */
+  /* 3. 松手后产生过冲回弹（峰值 sy 超过悬停目标 1.025），稳定后保持在悬停态而非死板归 1 */
   win.dispatchEvent({ type: 'pointerup' })
   let maxSy = 0
   for (let f = 0; f < 90; f++) {
@@ -599,20 +599,31 @@ test('二阶物理弹簧（悬停 Q 弹浮起 + 按压微扁蓄力 + 松手过�
     const m = /scale\(([-\d.]+),([-\d.]+)\)/.exec(sendBtn.style.getPropertyValue('transform'))
     if (m) maxSy = Math.max(maxSy, Number(m[2]))
   }
-  assert.ok(maxSy > 1.055, `松手应产生明显的 Q 弹过冲峰值，实测峰值 sy=${maxSy}`)
+  assert.ok(maxSy > 1.033, `松手应产生明显的 Q 弹过冲峰值，实测峰值 sy=${maxSy}`)
   const settledHoverMatch = /scale\(([-\d.]+),([-\d.]+)\)/.exec(sendBtn.style.getPropertyValue('transform'))
-  assert.ok(settledHoverMatch && Math.abs(Number(settledHoverMatch[1]) - 1.042) < 0.003, '指针仍在元素上时应稳定落回悬停浮起态')
+  assert.ok(settledHoverMatch && Math.abs(Number(settledHoverMatch[1]) - 1.025) < 0.003, '指针仍在元素上时应稳定落回悬停浮起态')
 
   /* 4. 移出元素后回弹归位并自动移除行内 transform */
   doc.dispatchEvent({ type: 'pointerout', target: sendBtn, relatedTarget: composer })
   win.flushRaf(120)
   assert.equal(sendBtn.style.getPropertyValue('transform'), '', '移出并稳定后应清除内联 transform')
 
-  /* 5. 鼠标移动写入液态玻璃糖流光坐标 --mochi-mx / --mochi-my，stop() 时 100% 清理 */
+  /* 5. 鼠标移动在 candy 配色下写入流光坐标 --mochi-mx / --mochi-my；切到非 candy 配色时立即解绑 pointermove 并清理流光变量 */
   doc.dispatchEvent({ type: 'pointermove', target: sendBtn, clientX: 280, clientY: 245 })
   win.flushRaf(2)
   assert.equal(composer.style.getPropertyValue('--mochi-mx'), '180px')
   assert.equal(composer.style.getPropertyValue('--mochi-my'), '45px')
+
+  inst.updateSettings({ variant: 'cloud' })
+  assert.equal(composer.style.getPropertyValue('--mochi-mx'), '', '切离 candy 后应立即清除流光变量')
+  doc.dispatchEvent({ type: 'pointermove', target: sendBtn, clientX: 310, clientY: 260 })
+  win.flushRaf(2)
+  assert.equal(composer.style.getPropertyValue('--mochi-mx'), '', '非 candy 配色不应响应全局 pointermove 流光计算')
+
+  inst.updateSettings({ variant: 'candy' })
+  doc.dispatchEvent({ type: 'pointermove', target: sendBtn, clientX: 260, clientY: 240 })
+  win.flushRaf(2)
+  assert.equal(composer.style.getPropertyValue('--mochi-mx'), '160px')
 
   inst.stop()
   assert.equal(composer.style.getPropertyValue('--mochi-mx'), '', '卸载后必须清除流光坐标变量')

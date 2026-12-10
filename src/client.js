@@ -42,9 +42,10 @@
   var NS = 'tiny-mochi'
   var PEER_NS = 'agy-harness-os'
   var ACTIVE_SKIN_KEY = 'agy-active-skin'
-  var VERSION = '0.4.1'
+  var VERSION = '0.4.2'
   var STORAGE_KEY = NS + ':settings.v1'
   var CSS_ID = NS + '/main.css'
+  var TOKENS_CSS_ID = NS + '/tokens.css'
   var PULSE_STYLE_ID = 'mochi-pulse-skin'
   var SETTINGS_SEC_ID = 'mochi-agy-settings-sec'
   var SVGNS = 'http://www.w3.org/2000/svg'
@@ -508,7 +509,9 @@
     return Math.max(12, base + (vt.blurBonus || 0))
   }
 
-  function buildCssText(settings) {
+  var cachedStaticCss = null
+
+  function buildTokensCss(settings) {
     var S = sanitizeSettings(settings)
     var pal = deriveAccentPalette(S.accent)
     var vt = getVariantTokens(S.variant)
@@ -518,23 +521,10 @@
     var HD = 'html[data-mochi-root][data-mochi-theme=dark]'
     var B = 'body[data-mochi]'
     var D = 'body[data-mochi][data-mochi-theme=dark]'
-    var SB_COL = B + ' :is([data-testid="sidebar-split"] > div:first-child,[data-mochi-slot="sidebar"])'
-    var CV = B + ' :is([data-testid="conversation-view"],[data-mochi-slot="conversation"])'
-    var CV_SINGLE_ART = B + ':is([data-mochi-variant="cloud"],[data-mochi-variant="candy"]) :is([data-testid="conversation-view"],[data-mochi-slot="conversation"])'
-    var CV_CLOUD = B + '[data-mochi-variant="cloud"] :is([data-testid="conversation-view"],[data-mochi-slot="conversation"])'
-    var B_CANDY = B + '[data-mochi-variant="candy"]'
-    var D_CANDY = D + '[data-mochi-variant="candy"]'
-    var HOME = B + ' :is(.agy-home,[data-mochi-slot="home"])'
-    /* 关键修复：真机 [data-testid="overview-panel-host"] 是包裹整个主聊天区的全幅容器，严禁当作右侧栏涂底色或加 backdrop-filter！ */
-    var AUX = B + ' :is([data-side-panel-body],[data-mochi-slot="aux"])'
-    var OVERVIEW_CARD = B + ' [data-testid="overview-panel"]'
-    var DLG = B + ' :is([role="dialog"],.agy-dialog,.settings-modal-container)'
-
     var SPRING_BOUNCE = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
     var SPRING_SOFT = 'cubic-bezier(0.22, 1.28, 0.36, 1)'
 
-    /* ── 1. 四配色 & macOS Vibrancy 浅/暗双态 Token ─────────────────── */
-    var TOKENS = [
+    return [
       H + ',' + B + '{',
       'color-scheme:light;',
       '--mochi-bg:' + vt.lightBg + ';--mochi-win:' + vt.lightWin + ';',
@@ -554,7 +544,6 @@
       '--mochi-spring:' + SPRING_BOUNCE + ';--mochi-spring-soft:' + SPRING_SOFT + ';',
       '--mochi-zh:"SF Pro Rounded","SF Pro Text","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,-apple-system,sans-serif;',
       '--mochi-mono:"SF Mono","JetBrains Mono","Menlo",ui-monospace,monospace;',
-      /* 关键通透修复：--background / --shell / --body-background 置为透明，彻底解除宿主中间层面板对底层柔焦光晕的遮挡！ */
       '--background:transparent!important;--content:transparent!important;--shell:transparent!important;--body-background:transparent!important;',
       '--popover:var(--mochi-elev-solid)!important;--popover-foreground:var(--mochi-ink)!important;--dialog:var(--mochi-elev-solid)!important;',
       '--foreground:var(--mochi-ink)!important;--code-foreground:var(--mochi-ink)!important;',
@@ -589,9 +578,27 @@
       '--mochi-shadow:0 30px 76px -12px rgba(0,0,0,.58);',
       '--scrim:rgba(8,6,14,.38)!important;--bg-selection:rgba(var(--mochi-accent-rgb),.24)!important;',
       '}'
-    ]
+    ].join('\n')
+  }
 
-    /* ── 2. 三团壁纸光晕底景、窗口轻纱与弹簧过渡净化 ────────────────── */
+  function getStaticCss() {
+    if (cachedStaticCss) return cachedStaticCss
+
+    var H = 'html[data-mochi-root]'
+    var B = 'body[data-mochi]'
+    var D = 'body[data-mochi][data-mochi-theme=dark]'
+    var SB_COL = B + ' :is([data-testid="sidebar-split"] > div:first-child,[data-mochi-slot="sidebar"])'
+    var CV = B + ' :is([data-testid="conversation-view"],[data-mochi-slot="conversation"])'
+    var CV_SINGLE_ART = B + ':is([data-mochi-variant="cloud"],[data-mochi-variant="candy"]) :is([data-testid="conversation-view"],[data-mochi-slot="conversation"])'
+    var CV_CLOUD = B + '[data-mochi-variant="cloud"] :is([data-testid="conversation-view"],[data-mochi-slot="conversation"])'
+    var B_CANDY = B + '[data-mochi-variant="candy"]'
+    var D_CANDY = D + '[data-mochi-variant="candy"]'
+    var HOME = B + ' :is(.agy-home,[data-mochi-slot="home"])'
+    var AUX = B + ' :is([data-side-panel-body],[data-mochi-slot="aux"])'
+    var OVERVIEW_CARD = B + ' [data-testid="overview-panel"]'
+    var DLG = B + ' :is([role="dialog"],.agy-dialog,.settings-modal-container)'
+
+    /* ── 2. 零 GPU 模糊静态四色柔焦底景、窗口轻纱与弹簧过渡净化 ──────── */
     var BASE = [
       H + '{background:var(--mochi-bg)!important;color:var(--mochi-ink)!important;font-family:var(--mochi-zh)!important;-webkit-font-smoothing:antialiased}',
       B + '{background:transparent!important;color:var(--mochi-ink)!important;font-family:var(--mochi-zh)!important;-webkit-font-smoothing:antialiased}',
@@ -600,7 +607,6 @@
       B + ' ::-webkit-scrollbar-track{background:transparent}',
       B + ' ::-webkit-scrollbar-thumb{background:var(--mochi-hair-strong);border-radius:999px}',
       B + ' :is(.agy-shell,[data-testid="chat-backdrop-root"],[data-testid="main-content-body"],[data-main-content-body],[data-testid="overview-panel-host"],[data-pane-id],[data-split-panes],[data-split-root],[data-testid="sidebar-split"],[data-testid="aux-pane-split"],[data-mochi-slot="shell"]){background:transparent!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;--card-gap:0px!important;--card-gap-right:0px!important;padding:0!important;margin:0!important;gap:0!important;border:0!important;box-shadow:none!important}',
-      /* 主工作区叠一层原型同款半透明柔纱（严禁加 backdrop-filter 或 transform，确保内部 fixed 弹窗坐标系绝不偏移！） */
       B + ' :is(.agy-sheet,.agy-sheet[data-sheet-inset]){background:var(--mochi-win)!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:none!important;--card-gap:0px!important;--card-gap-right:0px!important;padding:0!important;margin:0!important;gap:0!important;border:0!important;box-shadow:none!important}',
       B + ' .agy-shell{position:relative;z-index:1}',
       B + ' .agy-inset-shell{--card-gap:0px!important;--card-gap-right:0px!important;padding:0!important;margin:0!important;box-shadow:none!important}',
@@ -613,16 +619,10 @@
       CV + ' div.pointer-events-none[class*="bottom-0"]{display:none!important;background:none!important;opacity:0!important}',
       CV + ' > div:last-child:not(.surface-composer-card):not([data-testid*="holiday-"]):not([data-testid*="seasonal-"]):not([data-testid*="festive-"]),' +
       CV + ' > div:last-child > div:not(.surface-composer-card):not([data-testid*="holiday-"]):not([data-testid*="seasonal-"]):not([data-testid*="festive-"]){background:transparent!important;background-image:none!important;box-shadow:none!important}',
-      /* 四团跨栏高对比柔焦壁纸背光层（g1 左上跨左侧栏、g2 左下侧栏副晕、g3 中央主景、g4 右下跨右侧栏，让左右侧栏与卡片真正透出明暗色彩折射） */
-      '#mochi-chrome{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}',
-      '#mochi-chrome .mochi-glow{position:absolute;border-radius:999px;filter:blur(68px);opacity:.96;will-change:transform;transition:background 480ms ease,opacity 400ms ease}',
-      '#mochi-chrome .mochi-glow.g1{width:54vw;height:54vw;top:-16vw;left:-10vw;background:radial-gradient(circle,var(--mochi-orb-1) 0%,transparent 70%);animation:mochi-orb-drift 18s ease-in-out infinite alternate}',
-      '#mochi-chrome .mochi-glow.g2{width:46vw;height:46vw;bottom:-16vw;left:-8vw;background:radial-gradient(circle,var(--mochi-orb-2) 0%,transparent 70%);animation:mochi-orb-drift 22s ease-in-out infinite alternate-reverse}',
-      '#mochi-chrome .mochi-glow.g3{width:48vw;height:48vw;top:14vh;left:30vw;background:radial-gradient(circle,var(--mochi-orb-3) 0%,transparent 70%);animation:mochi-orb-drift 16s ease-in-out infinite alternate}',
-      '#mochi-chrome .mochi-glow.g4{width:52vw;height:52vw;bottom:-18vw;right:-10vw;background:radial-gradient(circle,var(--mochi-orb-4) 0%,transparent 70%);animation:mochi-orb-drift 20s ease-in-out infinite alternate-reverse}',
-      '@keyframes mochi-orb-drift{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(2.2vw,1.6vh,0) scale(1.05)}}',
-      /* 剥离宿主 Tailwind transition-all / transition-transform 对 60fps JS 二阶阻尼弹簧的竞争拖拽 */
-      B + ' :is(.mochi-companion-stage,[data-testid="new-conversation-button"],[data-testid="automations-button"],button[data-testid="project-header"],[data-testid="sidebar-navigation-items"] :is(button,a),[data-testid="send-button"],[data-testid="input-cancel-button"],[data-testid="composer-footer"] button,.agy-composer-footer button,[data-testid="input-box-bottom-toolbar"] button,[data-testid="conversation-row-sidebar"],.agy-sidebar-row,.mochi-sys button,[data-testid="overview-panel"] :is(button,a,[role="button"]),[data-testid="changed-files-card"],[data-testid="changed-files-card"] button,[data-testid="cascade-system-message-toolbar"] button,[data-mochi-artifact-box="1"],[data-mochi-pill="1"],.inline-pill:not([data-mochi-artifact-title="1"]),.demo-top-btn,#' + SETTINGS_SEC_ID + ' button:not(.sw)){transition-property:background-color,border-color,color,box-shadow,opacity,filter!important;transition-duration:180ms!important;transition-timing-function:ease!important}'
+      /* 单一静态层四重 radial-gradient 背光：0 高斯模糊滤镜、0 无限动画重采样，静止态 GPU 0% 占用且让上层 backdrop-filter 100% 命中缓存 */
+      '#mochi-chrome{position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 8% 6%,var(--mochi-orb-1) 0%,transparent 52%),radial-gradient(circle at 10% 92%,var(--mochi-orb-2) 0%,transparent 48%),radial-gradient(circle at 54% 34%,var(--mochi-orb-3) 0%,transparent 48%),radial-gradient(circle at 92% 88%,var(--mochi-orb-4) 0%,transparent 52%)}',
+      /* 剥离宿主 Tailwind transition-all 对物理弹簧的竞争拖拽，并统一锁定中心缩放支点 */
+      B + ' :is(.mochi-companion-stage,[data-testid="new-conversation-button"],[data-testid="automations-button"],button[data-testid="project-header"],[data-testid="sidebar-navigation-items"] :is(button,a),[data-testid="send-button"],[data-testid="input-cancel-button"],[data-testid="composer-footer"] button,.agy-composer-footer button,[data-testid="input-box-bottom-toolbar"] button,[data-testid="conversation-row-sidebar"],.agy-sidebar-row,.mochi-sys button,[data-testid="overview-panel"] :is(button,a,[role="button"]),[data-testid="changed-files-card"],[data-testid="changed-files-card"] button,[data-testid="cascade-system-message-toolbar"] button,[data-mochi-artifact-box="1"],[data-mochi-pill="1"],.inline-pill:not([data-mochi-artifact-title="1"]),.demo-top-btn,#' + SETTINGS_SEC_ID + ' button:not(.sw)){transform-origin:center center!important;transition-property:background-color,border-color,color,box-shadow,opacity,filter!important;transition-duration:180ms!important;transition-timing-function:ease!important}'
     ]
 
     /* ── 3. 左侧栏 Vibrancy 磨砂、清除分组头灰底、分栏热区保护与底部状态卡 ── */
@@ -631,9 +631,9 @@
       B + ' [data-testid="sidebar-split"]:has(> div:nth-child(2)[data-sash-handle]) > div:first-child{border-right:1px solid var(--mochi-hair)!important}',
       'body[data-mochi][data-mochi-demo="1"] [data-testid="conversation-list-sidebar"]{background:var(--mochi-sidebar)!important;backdrop-filter:blur(calc(var(--mochi-blur) * 1.15)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;-webkit-backdrop-filter:blur(calc(var(--mochi-blur) * 1.15)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;border-right:1px solid var(--mochi-hair)!important}',
       SB_COL + ' > *,' + SB_COL + ' :is([data-mochi-sb-wrap="1"],[data-mochi-sb-stack="1"],aside,nav,header,footer,[data-testid="conversation-list-sidebar"]){background:transparent!important;border-right:0!important}',
-      /* 彻底剥净侧边栏内部「已置顶」「项目列表」「FocusZone」等吸顶分组头与包裹层的宿主灰色背景块 */
-      SB_COL + ' :is(.bg-sidebar,[class*="bg-sidebar"],[class*="bg-muted"],[class*="bg-secondary"],[class*="bg-neutral"],[class*="bg-zinc"],[class*="bg-gray"],[class*="sticky"],[data-testid="section-header"],[data-testid="pinned-section-header"],[data-testid="coordinator-section-header"],[data-testid*="section-header"],button[data-testid="project-header"]):not([data-testid="new-conversation-button"]):not([data-testid="conversation-row-sidebar"]):not(.agy-sidebar-row):not([data-selected="true"]):not(.mochi-sys):not([data-agent-state-dot]),' +
-      B + ' [data-testid="conversation-list-sidebar"] :is(.bg-sidebar,[class*="bg-sidebar"],[class*="bg-muted"],[class*="bg-secondary"],[class*="bg-neutral"],[class*="bg-zinc"],[class*="bg-gray"],[class*="sticky"],[data-testid="section-header"],[data-testid="pinned-section-header"],[data-testid="coordinator-section-header"],[data-testid*="section-header"]):not([data-testid="conversation-row-sidebar"]):not(.agy-sidebar-row):not([data-selected="true"]):not([data-agent-state-dot]){background:transparent!important;background-color:transparent!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-top:0!important;border-bottom:0!important;box-shadow:none!important}',
+      /* 彻底剥净侧边栏内部「已置顶」「项目列表」「FocusZone」等吸顶分组头与包裹层的宿主灰色背景块（低开销直接选择器） */
+      SB_COL + ' :is(.bg-sidebar,.sticky,[data-testid="section-header"],[data-testid="pinned-section-header"],[data-testid="coordinator-section-header"],button[data-testid="project-header"]):not([data-testid="new-conversation-button"]):not([data-testid="conversation-row-sidebar"]):not(.agy-sidebar-row):not([data-selected="true"]):not(.mochi-sys),' +
+      B + ' [data-testid="conversation-list-sidebar"] :is(.bg-sidebar,.sticky,[data-testid="section-header"],[data-testid="pinned-section-header"],[data-testid="coordinator-section-header"],button[data-testid="project-header"]):not([data-testid="conversation-row-sidebar"]):not(.agy-sidebar-row):not([data-selected="true"]){background:transparent!important;background-color:transparent!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-top:0!important;border-bottom:0!important;box-shadow:none!important}',
       /* 保留 [data-sash-handle] 与 [data-testid="tiling-splitter"] 原生拖拽热区 */
       B + ' :is([data-testid="sidebar-split"],[data-testid="aux-pane-split"]) > div:nth-child(2):not([data-sash-handle]){width:1px!important;min-width:1px!important;background:var(--mochi-hair)!important;border:0!important;box-shadow:none!important}',
       B + ' :is(.agy-inset-shell,[data-tiling-pane],[data-side-panel-strip]){border-color:var(--mochi-hair)!important;--sash-line:var(--mochi-hair)!important}',
@@ -709,9 +709,10 @@
       HOME + ' [data-testid="home-greeting"]:has(> .mochi-companion) .home-greeting-mark{display:none!important}',
       HOME + ' [data-testid="home-greeting"] :is(h1,.home-greeting-title){margin:4px 0 2px!important;font-family:var(--mochi-zh)!important;font-size:clamp(22px,3.2vh,30px)!important;font-weight:700!important;letter-spacing:-0.01em!important;color:var(--mochi-ink)!important}',
       '.mochi-companion{position:relative;display:flex;flex-direction:column;align-items:center;margin-bottom:4px;user-select:none}',
-      /* 关键修复：将呼吸漂浮 @keyframes 移到内部 svg 上，确保外层 .mochi-companion-stage 的二阶弹簧 transform 永不被 CSS 动画覆盖！ */
-      '.mochi-companion-stage{position:relative;width:108px;height:98px;display:grid;place-items:center;cursor:pointer;will-change:transform}',
-      '.mochi-companion-stage svg{width:94px;height:94px;overflow:visible;animation:mochi-float 4.2s ease-in-out infinite}',
+      /* 关键修复：仅在处于空会话主页时才运行 svg 漂浮动画，进入对话视图后零合成器开销 */
+      '.mochi-companion-stage{position:relative;width:108px;height:98px;display:grid;place-items:center;cursor:pointer}',
+      '.mochi-companion-stage svg{width:94px;height:94px;overflow:visible}',
+      B + '[data-mochi-home="1"] .mochi-companion-stage svg{animation:mochi-float 4.2s ease-in-out infinite}',
       '.mochi-companion-bubble{position:absolute;top:-6px;right:-66px;padding:4px 10px;border-radius:14px 14px 14px 4px;background:var(--mochi-elev);border:1px solid var(--mochi-rim);box-shadow:var(--mochi-spec);font-size:11px;color:var(--mochi-ink);white-space:nowrap;opacity:0;transform:translateY(6px) scale(.82);pointer-events:none;transition:opacity 180ms ease,transform 360ms var(--mochi-spring)}',
       '.mochi-companion-bubble[data-show="1"]{opacity:1;transform:translateY(0) scale(1)}',
       '.mochi-hero-sub{margin-top:2px;font-size:12.5px;color:var(--mochi-muted);letter-spacing:.01em}',
@@ -720,8 +721,7 @@
       B + ' :is(#antigravity\\.agentSidePanelInputBox,[data-testid="agent-input-box"]){background:transparent!important;border:0!important;box-shadow:none!important}',
       B + ' :is(#antigravity\\.agentSidePanelInputBox,[data-testid="agent-input-box"])[data-mochi-seasonal-host="1"]{position:relative!important;overflow:visible!important}',
       B + ' :is(.surface-composer-card,[data-mochi-composer="1"]){position:relative!important;border-radius:var(--mochi-r-card)!important;padding:12px 15px 10px!important;border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:none!important;overflow:visible!important}',
-      B + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{content:""!important;position:absolute!important;inset:0!important;border-radius:var(--mochi-r-card)!important;border:1px solid var(--mochi-rim)!important;background:radial-gradient(220px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.18) 0%,transparent 70%),var(--mochi-card)!important;background-clip:padding-box!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;-webkit-backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;pointer-events:none!important;z-index:0!important;transition:box-shadow 240ms ease,border-color 220ms ease!important}',
-      D + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{background:radial-gradient(220px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.06) 0%,transparent 70%),var(--mochi-card)!important;background-clip:padding-box!important}',
+      B + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{content:""!important;position:absolute!important;inset:0!important;border-radius:var(--mochi-r-card)!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-card)!important;background-clip:padding-box!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;-webkit-backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;pointer-events:none!important;z-index:0!important;transition:box-shadow 240ms ease,border-color 220ms ease!important}',
       B_CANDY + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{background:radial-gradient(260px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.46) 0%,rgba(146,222,255,.18) 40%,transparent 74%),var(--mochi-card)!important;background-clip:padding-box!important}',
       D_CANDY + ' :is(.surface-composer-card,[data-mochi-composer="1"])::before{background:radial-gradient(260px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.20) 0%,rgba(128,196,255,.14) 40%,transparent 74%),var(--mochi-card)!important;background-clip:padding-box!important}',
       B + ' :is(.surface-composer-card,[data-mochi-composer="1"]):focus-within::before{box-shadow:var(--mochi-spec),0 0 0 3px rgba(var(--mochi-accent-rgb),.20)!important;border-color:rgba(var(--mochi-accent-rgb),.42)!important}',
@@ -758,9 +758,6 @@
       CV + ' pre > div{margin:0!important;padding:0!important;border-radius:16px!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-card)!important;background-clip:padding-box!important;box-shadow:var(--mochi-inset-spec)!important;backdrop-filter:blur(24px) saturate(var(--mochi-sat))!important;-webkit-backdrop-filter:blur(24px) saturate(var(--mochi-sat))!important;overflow:hidden!important}',
       CV + ' pre > div > div:first-child{margin:0!important;border-radius:0!important;border:0!important;border-bottom:1px solid var(--mochi-hair)!important;background:rgba(var(--mochi-accent-rgb),.06)!important;padding:6px 14px!important;font-family:var(--mochi-mono)!important;font-size:11px!important;color:var(--mochi-ink-soft)!important}',
       CV + ' pre > div > div:not(:first-child){background:transparent!important;border:0!important;box-shadow:none!important}',
-      CV + ' div:not([data-testid]):not(.mochi-prose):has(> div:first-child):has(> pre:last-child):not(:has(> p)){margin:10px 0!important;padding:0!important;border-radius:16px!important;border:1px solid var(--mochi-rim)!important;background:var(--mochi-card)!important;background-clip:padding-box!important;box-shadow:var(--mochi-inset-spec)!important;backdrop-filter:blur(24px) saturate(var(--mochi-sat))!important;-webkit-backdrop-filter:blur(24px) saturate(var(--mochi-sat))!important;overflow:hidden!important}',
-      CV + ' div:not([data-testid]):not(.mochi-prose):has(> div:first-child):has(> pre:last-child):not(:has(> p)) > div:first-child{margin:0!important;border-radius:0!important;border:0!important;border-bottom:1px solid var(--mochi-hair)!important;background:rgba(var(--mochi-accent-rgb),.06)!important}',
-      CV + ' div:not([data-testid]):not(.mochi-prose):has(> div:first-child):has(> pre:last-child):not(:has(> p)) > pre{margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
       CV + ' code:not(pre code):not([data-mochi-pill-wrap="1"]):not([data-mochi-pill="1"] code){border:0!important;border-radius:7px!important;background:rgba(var(--mochi-accent-rgb),.11)!important;color:var(--mochi-accent-ink)!important;padding:1.5px 6px!important;font-size:.87em!important}',
       CV + ' code[data-mochi-pill-wrap="1"],' + CV + ' [data-mochi-pill="1"] code,' + CV + ' pre code{border:0!important;background:transparent!important;padding:0!important;font-size:inherit!important;color:inherit!important}',
       /* 行内多介质胶囊（轻盈微透光学切边） */
@@ -779,9 +776,8 @@
       CV + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){position:relative!important;isolation:isolate!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:0!important;margin:14px 0!important;padding:18px 20px 18px 20px!important;border-radius:var(--mochi-r-card)!important;border:1px solid var(--mochi-rim)!important;background:rgba(var(--mochi-accent-rgb),.08)!important;background-clip:padding-box!important;box-shadow:var(--mochi-spec)!important;backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;-webkit-backdrop-filter:blur(var(--mochi-blur)) saturate(var(--mochi-sat)) contrast(var(--mochi-contrast))!important;text-align:left!important;cursor:pointer!important}',
       CV_SINGLE_ART + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){background:var(--mochi-elev)!important;background-clip:padding-box!important;padding:15px 18px 16px!important}',
       CV + ' [data-mochi-artifact-box="1"] > :not(.mochi-art-frame){position:relative!important;z-index:1!important}',
-      CV + ' .mochi-art-frame{position:absolute!important;inset:6px!important;border-radius:calc(var(--mochi-r-card) - 6px)!important;background:radial-gradient(200px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.22) 0%,transparent 70%),var(--mochi-elev)!important;background-clip:padding-box!important;border:1px solid var(--mochi-hair)!important;box-shadow:var(--mochi-inset-spec)!important;pointer-events:none!important;z-index:0!important}',
+      CV + ' .mochi-art-frame{position:absolute!important;inset:6px!important;border-radius:calc(var(--mochi-r-card) - 6px)!important;background:var(--mochi-elev)!important;background-clip:padding-box!important;border:1px solid var(--mochi-hair)!important;box-shadow:var(--mochi-inset-spec)!important;pointer-events:none!important;z-index:0!important}',
       CV_SINGLE_ART + ' .mochi-art-frame{display:none!important}',
-      D + ' .mochi-art-frame{background:radial-gradient(200px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.06) 0%,transparent 70%),var(--mochi-elev)!important;background-clip:padding-box!important}',
       /* 04 液态玻璃糖（candy）：鼠标跟随透镜流光底色 + 1px 柔化无硬白角棱镜折射边（mask-composite: exclude） */
       B_CANDY + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){background:radial-gradient(240px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.46) 0%,rgba(146,222,255,.18) 38%,transparent 72%),var(--mochi-elev)!important;background-clip:padding-box!important}',
       D_CANDY + ' :is([data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card){background:radial-gradient(240px circle at var(--mochi-mx,50%) var(--mochi-my,0%),rgba(255,255,255,.20) 0%,rgba(128,196,255,.14) 40%,transparent 72%),var(--mochi-elev)!important;background-clip:padding-box!important}',
@@ -887,7 +883,12 @@
       '@media (prefers-reduced-motion: reduce){' + B + ' *,' + B + ' *::before,' + B + ' *::after{animation-duration:1ms!important;transition-duration:1ms!important}}'
     ]
 
-    return [].concat(TOKENS, BASE, SIDEBAR, HERO_COMPOSER, FLOW, RIGHT_AUX, POP_SETTINGS, MOTION).join('\n')
+    cachedStaticCss = [].concat(BASE, SIDEBAR, HERO_COMPOSER, FLOW, RIGHT_AUX, POP_SETTINGS, MOTION).join('\n')
+    return cachedStaticCss
+  }
+
+  function buildCssText(settings) {
+    return buildTokensCss(settings) + '\n' + getStaticCss()
   }
 
   function buildPulseShadowCss(settings, isDark) {
@@ -1001,6 +1002,7 @@
 
     var S = readLocalSettings()
     var styleTag = null
+    var tokensStyleTag = null
     var chrome = null
     var bodyMO = null
     var themeMO = null
@@ -1008,6 +1010,8 @@
     var mediaQuery = null
     var timer = 0
     var raf = 0
+    var throttleTimer = 0
+    var lastEnsureAt = 0
     var springRaf = 0
     var openSettingsTimer = 0
     var pulseSyncTimer = 0
@@ -1015,16 +1019,24 @@
     var quipTimer = 0
     var radarRunIdx = 0
     var radarUnreadIdx = 0
+    var glareBound = false
     var started = false
     var destroyed = false
 
-    /* ── 轻量内置物理弹簧状态表（悬停 Q 弹浮起 + 按压微扁蓄力 + 松手过冲回弹） ── */
+    /* ── 轻量内置物理弹簧状态表（中心支点零垂直逃逸，100% 保全按钮点击热区） ── */
     var activeSprings = []
     var hoveredTarget = null
     var pressedTarget = null
+    var pendingClickRescue = null
+    var rescueTimer = 0
     var glareRaf = 0
     var pendingGlareEvent = null
     var glareTouchedNodes = []
+    var cachedGlareSurface = null
+    var cachedGlareRect = null
+    var cachedGlareAt = 0
+    var lastGlareX = -999
+    var lastGlareY = -999
 
     function findSpringEntry(node) {
       for (var i = 0; i < activeSprings.length; i++) {
@@ -1069,14 +1081,15 @@
 
     function getSpringProfile(node) {
       if (!node) return null
+      /* 仅 108x98 大尺寸主页伴侣玩具保留大幅果冻压扁位移；所有常规按钮/胶囊/行严格 hoverY=0 & pressY=0，彻底杜绝按钮下沉逃出指针落点导致 click 丢失！ */
       if (node.classList && node.classList.contains('mochi-companion-stage')) {
-        return { hoverX: 1.08, hoverYScale: 1.08, hoverY: -4.5, hoverImpulse: 0.42, squashX: 1.24, squashY: 0.78, pressY: 3.5, popImpulse: 2.85 }
+        return { hoverX: 1.07, hoverYScale: 1.07, hoverY: -3.5, hoverImpulse: 0.36, squashX: 1.20, squashY: 0.80, pressY: 2.5, popImpulse: 2.4 }
       }
       if (
         (node.hasAttribute && node.hasAttribute('data-mochi-artifact-box')) ||
         (node.getAttribute && node.getAttribute('data-testid') === 'changed-files-card')
       ) {
-        return { hoverX: 1.014, hoverYScale: 1.014, hoverY: -2.4, hoverImpulse: 0.16, squashX: 1.024, squashY: 0.968, pressY: 2.0, popImpulse: 0.98 }
+        return { hoverX: 1.008, hoverYScale: 1.008, hoverY: 0, hoverImpulse: 0.06, squashX: 0.990, squashY: 0.990, pressY: 0, popImpulse: 0.38 }
       }
       var tid = node.getAttribute ? (node.getAttribute('data-testid') || '') : ''
       if (
@@ -1085,9 +1098,9 @@
         tid === 'project-header' ||
         (node.classList && node.classList.contains('agy-sidebar-row'))
       ) {
-        return { hoverX: 1.02, hoverYScale: 1.02, hoverY: -1.2, hoverImpulse: 0.22, squashX: 1.036, squashY: 0.942, pressY: 1.5, popImpulse: 1.18 }
+        return { hoverX: 1.012, hoverYScale: 1.012, hoverY: 0, hoverImpulse: 0.08, squashX: 0.985, squashY: 0.985, pressY: 0, popImpulse: 0.52 }
       }
-      return { hoverX: 1.042, hoverYScale: 1.042, hoverY: -1.8, hoverImpulse: 0.30, squashX: 1.064, squashY: 0.906, pressY: 2.5, popImpulse: 1.55 }
+      return { hoverX: 1.025, hoverYScale: 1.025, hoverY: 0, hoverImpulse: 0.14, squashX: 0.968, squashY: 0.968, pressY: 0, popImpulse: 0.86 }
     }
 
     function stepSpringLoop() {
@@ -1158,14 +1171,13 @@
       sp.ty = ty
       sp.tyPos = tyPos
       if (isPress) {
-        /* 按压瞬间清掉反向残余上升速度，赋予紧实跟手的下压初速度 */
-        sp.vx = Math.max(0, sp.vx) + 0.16
-        sp.vy = Math.min(0, sp.vy) - 0.32
-        sp.vPos = Math.max(0, sp.vPos) + 7
+        sp.vx = 0
+        sp.vy = -0.18
+        sp.vPos = tyPos !== 0 ? 4 : 0
       } else if (vyImpulse) {
         sp.vy += vyImpulse
-        sp.vx -= vyImpulse * 0.45
-        sp.vPos -= vyImpulse * 11
+        sp.vx += tyPos !== 0 ? (-vyImpulse * 0.42) : (vyImpulse * 0.72)
+        if (tyPos !== 0) sp.vPos -= vyImpulse * 9
       }
       if (!springRaf && win.requestAnimationFrame) {
         springRaf = win.requestAnimationFrame(stepSpringLoop)
@@ -1193,6 +1205,8 @@
     function clearAllGlare() {
       if (glareRaf && win.cancelAnimationFrame) { win.cancelAnimationFrame(glareRaf); glareRaf = 0 }
       pendingGlareEvent = null
+      cachedGlareSurface = null
+      cachedGlareRect = null
       for (var i = 0; i < glareTouchedNodes.length; i++) {
         var n = glareTouchedNodes[i]
         if (n && n.style && n.style.removeProperty) {
@@ -1203,8 +1217,20 @@
       glareTouchedNodes = []
     }
 
+    function syncGlareBinding() {
+      var want = Boolean(started && S.enabled && S.variant === 'candy' && !S.reduceMotion)
+      if (want && !glareBound) {
+        doc.addEventListener('pointermove', onGlarePointerMove, true)
+        glareBound = true
+      } else if (!want && glareBound) {
+        if (doc.removeEventListener) doc.removeEventListener('pointermove', onGlarePointerMove, true)
+        glareBound = false
+        clearAllGlare()
+      }
+    }
+
     function onGlarePointerMove(e) {
-      if (!started || !S.enabled || S.reduceMotion || !e || !e.target) return
+      if (!glareBound || !e || !e.target) return
       pendingGlareEvent = e
       if (!glareRaf && win.requestAnimationFrame) {
         glareRaf = win.requestAnimationFrame(function () {
@@ -1213,27 +1239,42 @@
           pendingGlareEvent = null
           if (!ev || !ev.target || typeof ev.target.closest !== 'function') return
           var surface = ev.target.closest(
-            '.surface-composer-card,[data-mochi-composer="1"],[data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card,[data-testid="user-message-bubble"],.agy-user-bubble,[data-testid="new-conversation-button"],.mochi-sys,#' + SETTINGS_SEC_ID
+            '.surface-composer-card,[data-mochi-composer="1"],[data-mochi-artifact-box="1"],[data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card,[data-testid="user-message-bubble"],.agy-user-bubble,[data-testid="new-conversation-button"],.mochi-sys'
           )
           if (!surface || !surface.getBoundingClientRect || !surface.style) return
-          var rect = surface.getBoundingClientRect()
-          if (rect.width <= 0 || rect.height <= 0) return
-          var mx = Math.round((ev.clientX || 0) - rect.left) + 'px'
-          var my = Math.round((ev.clientY || 0) - rect.top) + 'px'
-          surface.style.setProperty('--mochi-mx', mx)
-          surface.style.setProperty('--mochi-my', my)
+          var now = Date.now()
+          if (surface !== cachedGlareSurface || !cachedGlareRect || now - cachedGlareAt > 320) {
+            cachedGlareSurface = surface
+            cachedGlareRect = surface.getBoundingClientRect()
+            cachedGlareAt = now
+            lastGlareX = -999
+            lastGlareY = -999
+          }
+          if (cachedGlareRect.width <= 0 || cachedGlareRect.height <= 0) return
+          var rawX = Math.round((ev.clientX || 0) - cachedGlareRect.left)
+          var rawY = Math.round((ev.clientY || 0) - cachedGlareRect.top)
+          if (Math.abs(rawX - lastGlareX) < 3 && Math.abs(rawY - lastGlareY) < 3) return
+          lastGlareX = rawX
+          lastGlareY = rawY
+          surface.style.setProperty('--mochi-mx', rawX + 'px')
+          surface.style.setProperty('--mochi-my', rawY + 'px')
           if (glareTouchedNodes.indexOf(surface) === -1) {
-            if (glareTouchedNodes.length > 64) glareTouchedNodes.shift()
+            if (glareTouchedNodes.length > 48) glareTouchedNodes.shift()
             glareTouchedNodes.push(surface)
           }
         })
       }
     }
 
+    function isPopupOpenTrigger(node) {
+      if (!node || !node.getAttribute) return false
+      return node.getAttribute('aria-expanded') === 'true' || node.getAttribute('data-state') === 'open'
+    }
+
     function onSpringPointerOver(e) {
       if (!started || !S.enabled || S.reduceMotion || !e || !e.target) return
       var next = getSpringTarget(e.target)
-      if (next && next.hasAttribute && next.hasAttribute('disabled')) next = null
+      if (next && ((next.hasAttribute && next.hasAttribute('disabled')) || isPopupOpenTrigger(next))) next = null
       if (next === hoveredTarget) return
       if (hoveredTarget && hoveredTarget !== pressedTarget) {
         pushSpringState(hoveredTarget, 1, 1, 0, 0, false)
@@ -1247,6 +1288,8 @@
 
     function onSpringPointerOut(e) {
       if (!hoveredTarget || !e) return
+      /* 按压尚未松手期间严禁因微缩触发伪 pointerout 重置，确保点击事件链完整稳定 */
+      if (pressedTarget && hoveredTarget === pressedTarget) return
       var rel = e.relatedTarget
       var next = rel ? getSpringTarget(rel) : null
       if (next === hoveredTarget) return
@@ -1258,7 +1301,23 @@
     }
 
     function onSpringPointerDown(e) {
-      if (!started || !S.enabled || S.reduceMotion || !e || !e.target) return
+      if (!started || !S.enabled || !e || !e.target) return
+      if (typeof e.button === 'number' && e.button !== 0) return
+      var clickCand = typeof e.target.closest === 'function'
+        ? e.target.closest('button, a, [role="button"], [role="switch"], [role="radio"], [role="tab"], [role="menuitem"], [data-testid="conversation-row-sidebar"], .agy-sidebar-row, [data-mochi-pill="1"]')
+        : null
+      if (clickCand && !(clickCand.hasAttribute && clickCand.hasAttribute('disabled'))) {
+        pendingClickRescue = {
+          el: clickCand,
+          x: typeof e.clientX === 'number' ? e.clientX : 0,
+          y: typeof e.clientY === 'number' ? e.clientY : 0,
+          at: Date.now(),
+          fired: false
+        }
+      } else {
+        pendingClickRescue = null
+      }
+      if (S.reduceMotion) return
       var target = getSpringTarget(e.target)
       if (!target || (target.hasAttribute && target.hasAttribute('disabled'))) return
       pressedTarget = target
@@ -1269,7 +1328,35 @@
       }
     }
 
-    function onSpringPointerUp() {
+    function onSpringPointerUp(e) {
+      var rescue = pendingClickRescue
+      if (e && e.type === 'pointercancel') {
+        pendingClickRescue = null
+        rescue = null
+      }
+      if (rescue && e && e.type === 'pointerup' && win.setTimeout && typeof e.clientX === 'number') {
+        var dx = Math.abs(e.clientX - rescue.x)
+        var dy = Math.abs(e.clientY - rescue.y)
+        if (dx <= 6 && dy <= 6 && Date.now() - rescue.at < 900) {
+          if (rescueTimer && win.clearTimeout) win.clearTimeout(rescueTimer)
+          rescueTimer = win.setTimeout(function () {
+            rescueTimer = 0
+            if (pendingClickRescue === rescue) pendingClickRescue = null
+            if (
+              !rescue.fired &&
+              rescue.el &&
+              rescue.el.isConnected &&
+              !(rescue.el.hasAttribute && rescue.el.hasAttribute('disabled')) &&
+              typeof rescue.el.click === 'function'
+            ) {
+              rescue.fired = true
+              rescue.el.click()
+            }
+          }, 0)
+        } else {
+          pendingClickRescue = null
+        }
+      }
       if (!pressedTarget) return
       var t = pressedTarget
       pressedTarget = null
@@ -1377,9 +1464,30 @@
       }
     }
 
-    function injectCss() {
+    function setTextFast(node, txt) {
+      if (!node) return
+      var fc = node.firstChild
+      if (fc && fc.nodeType === 3 && !fc.nextSibling) {
+        if (fc.nodeValue !== txt) fc.nodeValue = txt
+      } else if (node.textContent !== txt) {
+        node.textContent = txt
+      }
+    }
+
+    function injectCss(tokensOnly) {
       var head = doc.head || doc.documentElement
       if (!head) return
+      tokensStyleTag = q('style[data-plugin-css="' + TOKENS_CSS_ID + '"]')
+      if (!tokensStyleTag) {
+        tokensStyleTag = el('style')
+        tokensStyleTag.setAttribute('data-plugin', NS)
+        tokensStyleTag.setAttribute('data-plugin-css', TOKENS_CSS_ID)
+        head.appendChild(tokensStyleTag)
+      }
+      var nextTokens = buildTokensCss(S)
+      if (tokensStyleTag.textContent !== nextTokens) tokensStyleTag.textContent = nextTokens
+
+      if (tokensOnly && styleTag) return
       styleTag = q('style[data-plugin-css="' + CSS_ID + '"]')
       if (!styleTag) {
         styleTag = el('style')
@@ -1387,19 +1495,14 @@
         styleTag.setAttribute('data-plugin-css', CSS_ID)
         head.appendChild(styleTag)
       }
-      var nextCss = buildCssText(S)
-      if (styleTag.textContent !== nextCss) styleTag.textContent = nextCss
+      var staticCss = getStaticCss()
+      if (styleTag.textContent !== staticCss) styleTag.textContent = staticCss
     }
 
     function buildChrome() {
       chrome = doc.getElementById('mochi-chrome')
       if (chrome) return
-      chrome = el('div', { id: 'mochi-chrome', 'aria-hidden': 'true' }, [
-        el('div', { className: 'mochi-glow g1' }),
-        el('div', { className: 'mochi-glow g2' }),
-        el('div', { className: 'mochi-glow g3' }),
-        el('div', { className: 'mochi-glow g4' })
-      ])
+      chrome = el('div', { id: 'mochi-chrome', 'aria-hidden': 'true' })
       if (doc.body.firstChild) doc.body.insertBefore(chrome, doc.body.firstChild)
       else doc.body.appendChild(chrome)
     }
@@ -1416,6 +1519,9 @@
     }
 
     function findSidebarStack(sb) {
+      var cached = q('[data-mochi-sb-stack="1"]', sb)
+      if (cached) return cached
+      if (sb.getAttribute && sb.getAttribute('data-mochi-sb-stack') === '1') return sb
       var seed = q('[data-testid="conversation-list-sidebar"]', sb) || q('[data-testid="new-conversation-button"]', sb)
       if (!seed) return sb
       var best = null
@@ -2221,8 +2327,8 @@
           }
         }
 
-        /* 标记正文多介质行内胶囊 */
-        var pills = cv.querySelectorAll('[data-testid="entity-pill"], [data-testid="resource-link"], .inline-pill, a[href^="file:"], a[href^="vscode-"]')
+        /* 增量标记正文多介质行内胶囊：跳过已处理的 [data-mochi-pill="1"]，流式输出零重复扫描 */
+        var pills = cv.querySelectorAll('[data-testid="entity-pill"]:not([data-mochi-pill="1"]), [data-testid="resource-link"]:not([data-mochi-pill="1"]), .inline-pill:not([data-mochi-pill="1"]), a[href^="file:"]:not([data-mochi-pill="1"]), a[href^="vscode-"]:not([data-mochi-pill="1"])')
         for (var ki = 0; ki < pills.length; ki++) {
           var pill = pills[ki]
           if (pill.hasAttribute('data-mochi-artifact-title')) continue
@@ -2450,22 +2556,23 @@
     function pad(n) { return (n < 10 ? '0' : '') + n }
 
     function tick() {
+      if (doc.hidden) return
       var d = new Date()
       var clk = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds())
       var sys = q('.mochi-sys')
       if (sys) {
         var clkEl = q('.clk', sys)
-        if (clkEl && clkEl.textContent !== clk) clkEl.textContent = clk
+        setTextFast(clkEl, clk)
         var isRunning = Boolean(doc.body.getAttribute('data-mochi-running') === 'true' || q('[data-testid="input-cancel-button"]'))
         sys.classList.toggle('busy', isRunning)
         var stTxt = q('.st-txt', sys)
-        if (stTxt) stTxt.textContent = isRunning ? 'BUSY' : 'READY'
+        setTextFast(stTxt, isRunning ? 'BUSY' : 'READY')
 
         var radar = collectSidebarRadar()
         var bgBtn = q('.mochi-bgrun', sys)
         if (bgBtn) {
           if (radar.bgRunningRows.length) {
-            bgBtn.textContent = radar.bgRunningRows.length + ' run'
+            setTextFast(bgBtn, radar.bgRunningRows.length + ' run')
             setHidden(bgBtn, false)
           } else {
             setHidden(bgBtn, true)
@@ -2474,7 +2581,7 @@
         var unBtn = q('.mochi-unread', sys)
         if (unBtn) {
           if (radar.unreadRows.length) {
-            unBtn.textContent = radar.unreadRows.length + ' new'
+            setTextFast(unBtn, radar.unreadRows.length + ' new')
             setHidden(unBtn, false)
           } else {
             setHidden(unBtn, true)
@@ -2483,9 +2590,15 @@
       }
     }
 
+    function hasAnyDialogCandidate() {
+      return Boolean(q('[role="dialog"], .agy-dialog, .settings-modal-container, [data-mochi-settings-body], [data-hos-settings-body]'))
+    }
+
     function ensureAll() {
       raf = 0
-      mountSettingsSection()
+      lastEnsureAt = Date.now()
+      var dlgCand = hasAnyDialogCandidate()
+      if (dlgCand) mountSettingsSection()
       if (!started || !S.enabled) return
       syncThemeAttr()
       ensureSidebarParts()
@@ -2493,14 +2606,28 @@
       syncSeasonalComposer()
       syncPulseBridge()
       polishConversationArtifacts()
-      polishSettingsDialog()
+      if (dlgCand) polishSettingsDialog()
     }
 
     function schedule() {
-      if (!raf) raf = win.requestAnimationFrame(ensureAll)
+      if (raf || throttleTimer) return
+      var elapsed = Date.now() - lastEnsureAt
+      if (elapsed >= 96 || !win.setTimeout) {
+        raf = win.requestAnimationFrame(ensureAll)
+      } else {
+        throttleTimer = win.setTimeout(function () {
+          throttleTimer = 0
+          if (!raf) raf = win.requestAnimationFrame(ensureAll)
+        }, 96 - elapsed)
+      }
     }
 
     function onDocClick(e) {
+      if (pendingClickRescue && e && e.target) {
+        if (e.target === pendingClickRescue.el || (pendingClickRescue.el.contains && pendingClickRescue.el.contains(e.target))) {
+          pendingClickRescue.fired = true
+        }
+      }
       if (started && S.enabled && e && e.target && typeof e.target.closest === 'function') {
         var artBox = e.target.closest('[data-mochi-artifact-box="1"]')
         if (
@@ -2517,9 +2644,7 @@
           }
         }
       }
-      schedule()
       schedulePulseSync()
-      if (win.setTimeout) win.setTimeout(schedule, 50)
     }
 
     function onDocKeyDown(e) {
@@ -2527,6 +2652,7 @@
     }
 
     function onWinResize() {
+      cachedGlareRect = null
       syncSeasonalComposer()
       syncPulseBridge()
     }
@@ -2579,9 +2705,10 @@
       writeActiveSkinOwner(NS)
       pausePeerSkin()
       started = true
-      injectCss()
+      injectCss(false)
       applyAttrs()
       buildChrome()
+      syncGlareBinding()
       ensureAll()
       win.addEventListener('resize', onWinResize)
       win.addEventListener('pointerup', onSpringPointerUp)
@@ -2589,7 +2716,6 @@
       doc.addEventListener('click', onDocClick, true)
       doc.addEventListener('pointerover', onSpringPointerOver, true)
       doc.addEventListener('pointerout', onSpringPointerOut, true)
-      doc.addEventListener('pointermove', onGlarePointerMove, true)
       doc.addEventListener('pointerdown', onSpringPointerDown, true)
       doc.addEventListener('pointerdown', schedulePulseSync, true)
       doc.addEventListener('keydown', onDocKeyDown, true)
@@ -2600,11 +2726,15 @@
     function pauseSkinKeepSettings() {
       if (!started) return
       started = false
+      syncGlareBinding()
       if (timer) { win.clearInterval(timer); timer = 0 }
+      if (throttleTimer && win.clearTimeout) { win.clearTimeout(throttleTimer); throttleTimer = 0 }
       if (openSettingsTimer && win.clearTimeout) { win.clearTimeout(openSettingsTimer); openSettingsTimer = 0 }
       if (pulseSyncTimer && win.clearTimeout) { win.clearTimeout(pulseSyncTimer); pulseSyncTimer = 0 }
       if (flashTimer && win.clearTimeout) { win.clearTimeout(flashTimer); flashTimer = 0 }
       if (quipTimer && win.clearTimeout) { win.clearTimeout(quipTimer); quipTimer = 0 }
+      if (rescueTimer && win.clearTimeout) { win.clearTimeout(rescueTimer); rescueTimer = 0 }
+      pendingClickRescue = null
       win.removeEventListener('resize', onWinResize)
       win.removeEventListener('pointerup', onSpringPointerUp)
       win.removeEventListener('pointercancel', onSpringPointerUp)
@@ -2612,19 +2742,41 @@
         doc.removeEventListener('click', onDocClick, true)
         doc.removeEventListener('pointerover', onSpringPointerOver, true)
         doc.removeEventListener('pointerout', onSpringPointerOut, true)
-        doc.removeEventListener('pointermove', onGlarePointerMove, true)
         doc.removeEventListener('pointerdown', onSpringPointerDown, true)
         doc.removeEventListener('pointerdown', schedulePulseSync, true)
         doc.removeEventListener('keydown', onDocKeyDown, true)
       }
       removeSkinNodesAndAttrs()
-      injectCss()
+    }
+
+    function isOwnSkinNode(node) {
+      if (!node || node.nodeType !== 1) return false
+      var id = node.id || ''
+      if (id === 'mochi-chrome' || id === SETTINGS_SEC_ID) return true
+      var cls = String(node.className || '')
+      if (cls.indexOf('mochi-') !== -1) return true
+      if (node.closest && node.closest('#mochi-chrome,.mochi-sys,.mochi-brand-flow,.mochi-companion,#' + SETTINGS_SEC_ID)) return true
+      return false
+    }
+
+    function isPureSelfMutation(records) {
+      if (!records || !records.length) return false
+      for (var i = 0; i < records.length; i++) {
+        var rec = records[i]
+        if (!isOwnSkinNode(rec.target)) return false
+      }
+      return true
     }
 
     function observeHost() {
       if (!bodyMO && doc.body) {
-        bodyMO = new win.MutationObserver(function () {
-          if (!started && S.enabled && isAntigravityHost()) startSkin()
+        bodyMO = new win.MutationObserver(function (records) {
+          if (isPureSelfMutation(records)) return
+          if (!S.enabled) {
+            if (hasAnyDialogCandidate()) schedule()
+            return
+          }
+          if (!started && isAntigravityHost()) startSkin()
           schedule()
         })
         bodyMO.observe(doc.body, { childList: true, subtree: true })
@@ -2643,11 +2795,25 @@
       }
     }
 
+    function isSameSettings(a, b) {
+      return (
+        a.enabled === b.enabled &&
+        a.variant === b.variant &&
+        a.accent === b.accent &&
+        a.frost === b.frost &&
+        a.seasonal === b.seasonal &&
+        a.companion === b.companion &&
+        a.reduceMotion === b.reduceMotion
+      )
+    }
+
     function updateSettings(patch, skipBridge) {
       var merged = {}
       for (var k in S) merged[k] = S[k]
       for (var pk in patch) merged[pk] = patch[pk]
-      S = sanitizeSettings(merged, S)
+      var nextS = sanitizeSettings(merged, S)
+      if (isSameSettings(S, nextS)) return
+      S = nextS
       writeLocalSettings(S)
       if (!skipBridge) {
         try {
@@ -2663,8 +2829,9 @@
         pausePeerSkin()
         if (!started) startSkin()
         else {
-          injectCss()
+          injectCss(true)
           applyAttrs()
+          syncGlareBinding()
           ensureAll()
         }
       }
@@ -2705,11 +2872,15 @@
     function stop() {
       destroyed = true
       started = false
+      syncGlareBinding()
       if (timer) { win.clearInterval(timer); timer = 0 }
+      if (throttleTimer && win.clearTimeout) { win.clearTimeout(throttleTimer); throttleTimer = 0 }
       if (openSettingsTimer && win.clearTimeout) { win.clearTimeout(openSettingsTimer); openSettingsTimer = 0 }
       if (pulseSyncTimer && win.clearTimeout) { win.clearTimeout(pulseSyncTimer); pulseSyncTimer = 0 }
       if (flashTimer && win.clearTimeout) { win.clearTimeout(flashTimer); flashTimer = 0 }
       if (quipTimer && win.clearTimeout) { win.clearTimeout(quipTimer); quipTimer = 0 }
+      if (rescueTimer && win.clearTimeout) { win.clearTimeout(rescueTimer); rescueTimer = 0 }
+      pendingClickRescue = null
       if (raf) { win.cancelAnimationFrame(raf); raf = 0 }
       clearAllSprings()
       clearAllGlare()
@@ -2736,8 +2907,11 @@
       var sec = doc.getElementById(SETTINGS_SEC_ID)
       if (sec) sec.remove()
       if (styleTag) { styleTag.remove(); styleTag = null }
+      if (tokensStyleTag) { tokensStyleTag.remove(); tokensStyleTag = null }
       var orphanStyle = q('style[data-plugin-css="' + CSS_ID + '"]')
       if (orphanStyle) orphanStyle.remove()
+      var orphanTokens = q('style[data-plugin-css="' + TOKENS_CSS_ID + '"]')
+      if (orphanTokens) orphanTokens.remove()
     }
 
     return {
